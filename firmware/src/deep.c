@@ -166,9 +166,15 @@ static void dp_block(voice_t *v, const volatile int32_t *p, int32_t *mono, int32
                 int32_t a;
                 ph[k] += inc[k];
                 gs[k] += dg[k], ys[k] += dy[k];
+                int32_t a2, a3;
                 a = sine_i(ph[k] + (uint32_t)(y[(k + 3) & 3] * pm));
                 a += (((3 * a - (((a * a) >> 15) * a >> 15)) / 2 - a) * ch) >> 15;
                 x[k] = a;
+                /* (its octave, cos 2x, and its twelfth, sin 3x, made from it: a body a small speaker can play; a
+                 * pure sine as low as the keys sit is not heard on one) */
+                a2 = 32767 - ((a * a) >> 14);
+                a3 = 3 * a - ((((a * a) >> 15) * a) >> 13);
+                a = (a * 20000 + a2 * 9000 + a3 * 5500) >> 15;
                 sum += (a * (gs[k] >> CTL_LOG2)) >> 15;
             }
             for (k = 0; k < 4; k++) y[k] = (x[k] * (ys[k] >> CTL_LOG2)) >> 15;

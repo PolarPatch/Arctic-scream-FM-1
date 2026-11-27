@@ -98,6 +98,16 @@ out, ar, jk, vo = run("ref", LB + [(7000, f"keys {1 << C3}"), (12000, "keys 0")]
 db = 20 * math.log10(rms(a, 8, 10) / rms(ar, 8, 11))
 check("the anchor alone about as loud as TWO SUBS (within 6 dB)", abs(db) < 6, round(db, 1))
 
+# (2.2) heard on a small speaker: the CELL generators' octave and twelfth put as much above 250 Hz as DEPTH's others
+def above(x, t0, t1, f0):
+    s = seg(x, t0, t1)
+    p = np.abs(np.fft.rfft(s)) ** 2
+    fr = np.fft.rfftfreq(len(s), 1 / 44100)
+    return float(np.sqrt(p[fr > f0].sum() / p.sum())) * rms(x, t0, t1)
+check("the anchor: as much above 250 Hz as TWO SUBS (within 6 dB)",
+      abs(20 * math.log10(above(a, 8, 10, 250) / above(ar, 8, 11, 250))) < 6,
+      (round(above(a, 8, 10, 250)), round(above(ar, 8, 11, 250))))
+
 # three woken over the anchor, struck hard and together: never clipping, still one voice
 ev = LB + [(6200, f"enc {K1} 43"), (7000, f"keys {1 << C3}"), (8000, f"keys {1 << C3 | 1 << E3 | 1 << G3 | 1 << B3}"),
            (12000, "keys 0")] + P(10000)
@@ -108,7 +118,8 @@ check("three woken: one voice, never clipping, heard", sounding(vo[10000]) == 1 
 # CELL SUB: the anchor an octave under
 ev = LB + [(6200, f"enc {K1} 53"), (7000, f"keys {1 << C3}"), (11000, "keys 0")]
 out, a, jk, vo = run("cellsub", ev, 12000)
-check("CELL SUB: the anchor an octave under (C2)", band(a, 8, 10.5, FC3 / 2) > 0.3 and band(a, 8, 10.5, FC3) < 0.1,
+check("CELL SUB: the anchor an octave under (C2; C3 its octave, weaker)", band(a, 8, 10.5, FC3 / 2) > 0.3 and
+      band(a, 8, 10.5, FC3) < 0.5 * band(a, 8, 10.5, FC3 / 2),
       (round(band(a, 8, 10.5, FC3 / 2), 3), round(band(a, 8, 10.5, FC3), 3)))
 
 # EALLU (the factory's, PRESETS + 5 from ICE WRAITH), LATCH on: C3 tapped (the anchor, latched), E3 tapped (woken),
@@ -116,7 +127,7 @@ check("CELL SUB: the anchor an octave under (C2)", band(a, 8, 10.5, FC3 / 2) > 0
 tap = lambda t, k: [(t, f"keys {1 << k}"), (t + 200, "keys 0")]
 ev = [(6000, "enc 6 5")] + tap(7000, C3) + tap(10000, E3) + tap(14000, E3) + tap(20000, C3) + P(6500, 12000)
 out, a, jk, vo = run("eallu", ev, 27000, plain=False)
-check("EALLU: its name; CELL SUB (138)", "EALLU" in out and jk[6500]["lb0"] == "138", jk[6500].get("lb0"))
+check("EALLU: its name; CELL (128)", "EALLU" in out and jk[6500]["lb0"] == "128", jk[6500].get("lb0"))
 check("EALLU: C3 and E3 tapped, both sound on (one voice), E3 heard", sounding(vo[12000]) == 1 and
       band(a, 11.5, 13.5, FE3) > 0.05, (vo[12000], round(band(a, 11.5, 13.5, FE3), 3)))
 check("E3 tapped again: it goes, the anchor sounds on", band(a, 18, 20, FE3) < 0.3 * band(a, 11.5, 13.5, FE3) and
