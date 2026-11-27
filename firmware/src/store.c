@@ -190,7 +190,7 @@ static const uint8_t SND_FACTORY[][SND_FSIZE] = {
     /* (2.2) EALLU (North Sami: a reindeer herd): Luovos boazu at CELL SUB, LATCH on: the first key the anchor, an octave
      * under it; every key after it wakes one of the herd at its note (again: it goes), COUPLE making the rough ones rub,
      * TONE slowly opening and closing, a long RELEASE for the ones let go */
-    FSNDD(CAT_DRONE, 19, ENG_DEEP, 138, 50, 70, 66, 100, 90, 127, 118, 1, 0x00, 7, 25, 6, 0, 30, 0, 0),  /* EALLU */
+    FSNDD(CAT_DRONE, 19, ENG_DEEP, 138, 40, 70, 88, 100, 90, 127, 118, 1, 0x00, 7, 25, 6, 0, 30, 0, 0),  /* EALLU */
 };
 static const char *const SND_FNAME[] = {
     "POLAR NIGHT", "SNOW VEIL", "GLACIER PAD", "MIDNIGHT SUN", "LICHEN", "SNOWDRIFT", "PERMAFROST", "DEEP FJORD",

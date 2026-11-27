@@ -64,12 +64,15 @@ static void cl_forget(uint32_t v)               /* voice v starts anew or is let
 static int32_t dr_lv[NV][4], dr_pk[NV][4];
 static uint32_t dr_inc[NV][4], dr_seen[NV][4];
 static uint8_t dr_note[NV][4], dr_st[NV][4];    /* (dr_st: 0 silent or fading, 1 struck, 2 settling) */
+static int32_t dr_gw[NV][4], dr_yw[NV][4], dr_qw[NV];   /* (the last block's gains: each block glides from them, sample
+                                                 * by sample, no steps heard) */
 
 static void dp_begin(voice_t *v)
 {
     uint32_t k, w = (uint32_t)(v - vc);
     for (k = 0; k < 4u; k++) {
-        dr_lv[w][k] = dr_pk[w][k] = 0, dr_inc[w][k] = 0, dr_st[w][k] = 0;
+        dr_lv[w][k] = dr_pk[w][k] = 0, dr_inc[w][k] = 0, dr_st[w][k] = 0, dr_gw[w][k] = dr_yw[w][k] = 0;
+        dr_qw[w] = 0;
         v->ph[k] = k * 0x3C6EF372u;             /* (apart from the start: no click of four in phase) */
         v->ph[4u + k] = (k * 0x4000u + 0x1000u) << 16;   /* (their drifts a quarter apart, outputs 0) */
         v->s[k] = 0;
@@ -149,7 +152,33 @@ static void dp_block(voice_t *v, const volatile int32_t *p, int32_t *mono, int32
     if (cm)                                     /* (CELL: the anchor alone as loud as the four of the other DEPTHs, the
                                                  * more woken the less each: 2^29 / (2 + 0.6 x their levels), Q14) */
         gq = (int32_t)(0x20000000u / (uint32_t)(65536 + (((dr_lv[w][1] + dr_lv[w][2] + dr_lv[w][3]) * 19661) >> 15)));
-    for (i = 0; i < (int32_t)CTL; i++) {
+    if (cm) {                                   /* (CELL: the generators' gains and the mix's glide over the block) */
+        int32_t gs[4], ys[4], dg[4], dy[4], qs, dq;
+        for (k = 0; k < 4; k++) {
+            int32_t g0 = k ? dr_gw[w][k] : g[k], y0 = k ? dr_yw[w][k] : yl[k];
+            gs[k] = g0 << CTL_LOG2, dg[k] = g[k] - g0, ys[k] = y0 << CTL_LOG2, dy[k] = yl[k] - y0;
+            dr_gw[w][k] = g[k], dr_yw[w][k] = yl[k];
+        }
+        qs = (dr_qw[w] ? dr_qw[w] : gq) << CTL_LOG2, dq = gq - (dr_qw[w] ? dr_qw[w] : gq), dr_qw[w] = gq;
+        for (i = 0; i < (int32_t)CTL; i++) {
+            int32_t sum = 0, x[4];
+            for (k = 0; k < 4; k++) {
+                int32_t a;
+                ph[k] += inc[k];
+                gs[k] += dg[k], ys[k] += dy[k];
+                a = sine_i(ph[k] + (uint32_t)(y[(k + 3) & 3] * pm));
+                a += (((3 * a - (((a * a) >> 15) * a >> 15)) / 2 - a) * ch) >> 15;
+                x[k] = a;
+                sum += (a * (gs[k] >> CTL_LOG2)) >> 15;
+            }
+            for (k = 0; k < 4; k++) y[k] = (x[k] * (ys[k] >> CTL_LOG2)) >> 15;
+            qs += dq;
+            sum = (sum * (qs >> CTL_LOG2)) >> 14;
+            l0 += ((sum - l0) * b) >> 15;
+            l1 += ((l0 - l1) * b) >> 15;
+            mono[i] += mulq15(mulq15(clamp(l1, -32767, 32767), amp_at(amp0, dmp, i)), DP_LV);
+        }
+    } else for (i = 0; i < (int32_t)CTL; i++) {
         int32_t sum = 0, x[4];
         for (k = 0; k < 4; k++) {
             int32_t a;
@@ -159,8 +188,8 @@ static void dp_block(voice_t *v, const volatile int32_t *p, int32_t *mono, int32
             x[k] = a;
             sum += (a * g[k]) >> 15;
         }
-        for (k = 0; k < 4; k++) y[k] = (x[k] * yl[k]) >> 15;
-        sum = cm ? (sum * gq) >> 14 : sum >> 2;
+        for (k = 0; k < 4; k++) y[k] = x[k];
+        sum >>= 2;
         l0 += ((sum - l0) * b) >> 15;           /* TONE */
         l1 += ((l0 - l1) * b) >> 15;
         mono[i] += mulq15(mulq15(clamp(l1, -32767, 32767), amp_at(amp0, dmp, i)), DP_LV);
