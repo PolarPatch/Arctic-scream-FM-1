@@ -151,7 +151,7 @@ level. (After TheGrizard's After Images and its DRIFT; written anew for Arctic S
 | **PHASE** | WAVE | WAVE2 | DCW | DETUNE | Phase distortion |
 | **Biegga** | GUST | HOWL | TONE | SNOW | The wind: noise singing at the note (new in 2.0) |
 | **Jiekna** | STRIKE | RING | HOLLOW | BRITTLE | Ice that sings when struck or bowed: a loop tuned to the note (new in 2.1) |
-| **Luovos boazu** | DEPTH | COUPLE | DRIFT | TONE | A deep, calm drone from below: four sines playing into each other (new in 2.1.6) |
+| **Luovos boazu** | DEPTH | COUPLE | DRIFT | TONE | A deep, calm drone from below: four sines playing into each other (new in 2.1.6); past DARK RUB, CELL: the keys wake them one by one (new in 2.2.0) |
 
 ### Holvut, the feedback voice
 
@@ -256,7 +256,7 @@ over by itself.
 
 - **DEPTH:** how far down it reaches. `UNISON` all four at the note (a slow chorus); `SUB, FIFTH` an octave under and
   a fifth over; `TWO SUBS` two octaves under; `DARK RUB` two octaves under and a minor second over the note, the dark
-  friction of a cluster. Between them the generators glide. Nothing goes below ~22 Hz: a generator that would, plays an
+  friction of a cluster. Between them the generators glide. Past DARK RUB: CELL (below). Nothing goes below ~22 Hz: a generator that would, plays an
   octave up.
 - **COUPLE:** at `PURE` four clean sines; turned up, each generator bends the next one's phase, and the sound grows
   warmer and rougher, a growl from below. It never runs away into a howl: the bend is bounded.
@@ -266,9 +266,24 @@ over by itself.
 - Three factory sounds (DRONE, after ICE WRAITH): **SARVVIS** (a reindeer bull: two octaves under, warm, a slow swell), **GODDI**
   (the wild reindeer: the dark rub, COUPLE drifting) and **LUOVOS** (loose, roaming free: an octave under and a fifth over,
   purer, its TONE opening and closing). The names are North Sami (sanit.oahpa.no). Hold one low note, LATCH on, and leave it.
+- **CELL (new in 2.2.0):** turn DEPTH past DARK RUB for `CELL`, `CELL SUB` and `CELL 2 SUBS`. Now the four
+  generators are one instrument you play:
+  - The first key is the **anchor**: one generator at the note (`CELL`), an octave under it (`CELL SUB`) or two
+    (`CELL 2 SUBS`). The other three are silent.
+  - Every key after it, while the anchor is held or latched, **wakes the next generator** at its own note: it glides
+    there, swells up as hard as you struck the key, then settles a little. A fourth key takes over the one woken
+    longest ago.
+  - Let a key go and only its generator fades away, over the track's RELEASE; the rest sound on. Let the anchor go and
+    all of it goes.
+  - COUPLE bends each generator by the one before it, as loud as that one sounds, so the rough intervals to the anchor
+    (a minor second, a tritone) rub and growl by themselves, and the fifths and octaves stay clean.
+  - With LATCH on: tap the anchor, then tap keys to wake and silence the herd above it.
+  - The screen shows the anchor's wave and each woken generator at its note, as bright as it sounds.
+  - A new factory sound, **EALLU** (North Sami: a reindeer herd): CELL SUB with LATCH on.
 - DRONE's BORGA moves COUPLE, DRIFT and TONE; DEPTH stays where you set it.
 - The idea, coupled oscillators that pull on each other and drift apart, comes from the DRONE engine in bonszaimusic's
-  [Caravel](https://github.com/bonszaimusic/caravel) firmware (itself after the LYRA-8); written anew, none of its code.
+  [Caravel](https://github.com/bonszaimusic/caravel) firmware (itself after the LYRA-8), and CELL from its drone cells;
+  written anew, none of its code.
 
 <br clear="right">
 

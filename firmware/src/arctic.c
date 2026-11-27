@@ -963,8 +963,59 @@ static int gen_pick(uint32_t t, uint32_t note, uint32_t *v)   /* a generated not
     if (best < NV) { *v = best; return 1; }
     return 0;
 }
+/* (2.2) CELL (deep.c): Luovos boazu at a CELL DEPTH. The track's first note is the anchor (a voice, as any note); the
+ * notes after it, while it is on, wake its voice's generators 1..3 instead of voices of their own */
+static uint32_t cl_anchor(uint32_t t)           /* track t's anchor's voice, else NV */
+{
+    uint32_t i, v;
+    if (trk[t].eng != ENG_DEEP || !dp_cell(trk[t].p[ENG_DEEP][0])) return NV;
+    for (i = 0; i < nlat; i++)
+        if (lat_trk[i] == t && (v = lat_voice[i]) < NV && vc[v].want_on && vc[v].want_trk == t) return v;
+    return NV;
+}
+static uint32_t cl_off(uint32_t t, uint32_t id, uint32_t src, uint32_t *root)   /* origin id's generators let go: how
+                                                 * many */
+{
+    uint32_t v, k, n = 0;
+    for (v = 0; v < NV; v++)
+        for (k = 1; k < 4u; k++)
+            if ((cl_held[v] >> k & 1u) && cl_id[v][k] == id && cl_src[v][k] == src && vc[v].want_trk == t) {
+                cl_send(v, k, 0, 0, 0);
+                cl_held[v] &= (uint8_t)~(1u << k);
+                *root = cl_root[v][k], n++;
+            }
+    return n;
+}
+static int cl_find_root(uint32_t t, uint32_t note, uint32_t *id)   /* a key's (SRC_KEY) generator by its note */
+{
+    uint32_t v, k;
+    for (v = 0; v < NV; v++)
+        for (k = 1; k < 4u; k++)
+            if ((cl_held[v] >> k & 1u) && cl_src[v][k] == SRC_KEY && cl_root[v][k] == note && vc[v].want_trk == t) {
+                *id = cl_id[v][k];
+                return 1;
+            }
+    return 0;
+}
+static void cl_on(uint32_t v, uint32_t id, uint32_t root, uint32_t note, uint32_t src)   /* the next generator: a free
+                                                 * one, else the one woken longest ago */
+{
+    uint32_t k = 0, j;
+    for (j = 1; j <= 3u && !k; j++)
+        if (!(cl_held[v] >> ((cl_next[v] + j - 1u) % 3u + 1u) & 1u)) k = (cl_next[v] + j - 1u) % 3u + 1u;
+    if (!k) k = cl_next[v] % 3u + 1u;
+    cl_next[v] = (uint8_t)k;
+    cl_id[v][k] = (uint8_t)id, cl_src[v][k] = (uint8_t)src, cl_root[v][k] = (uint8_t)root;
+    cl_held[v] |= (uint8_t)(1u << k);
+    cl_send(v, k, note, gen_vel, 1);
+}
 static void note_off(uint32_t t, uint32_t id, uint32_t src, int echo)   /* origin id's voices released (its chord) */
 {
+    uint32_t r;
+    if (cl_off(t, id, src, &r)) {               /* (2.2: CELL, a generator's note) */
+        if (echo) ec_put(0x80, t, r);
+        if (note_find(t, id, src) < 0) return;
+    }
     int i = note_find(t, id, src);
     if (i < 0) return;
     if (echo) ec_put(0x80, t, lat_root[i]);     /* (the note its on was echoed with) */
@@ -983,6 +1034,17 @@ static void note_on(uint32_t t, uint32_t id, uint32_t note, uint32_t src, int ec
     uint32_t v, i, n, no = 0, on = 0;
     int j;
     if (note > 127u || t >= NT || (trk_quiet >> t & 1u)) return;   /* (a silent track: none) */
+    if ((v = cl_anchor(t)) < NV && note_find(t, id, src) < 0) {   /* (2.2: CELL, the anchor on: this note wakes
+                                                 * its generators, its chord's notes up to three) */
+        uint32_t r;
+        if (cl_off(t, id, src, &r) && echo) ec_put(0x80, t, r);   /* (struck again: its own let go first) */
+        ns[0] = (uint8_t)note, n = 1;
+        if (ch < 0 && trk[t].chord) n = chord_notes(t, note, ns);
+        else if (ch > 0) n = chord_notes_tv(ch & 15, ch >> 4 & 7, note, ns);
+        for (i = 0; i < n && i < 3u; i++) cl_on(v, id, note, ns[i], src);
+        if (echo) ec_put(0x90, t, note);
+        return;
+    }
     while ((j = note_find(t, id, src)) >= 0) {  /* (struck again: its voices out of the list, to be used again) */
         if (echo && no == 0u) ec_put(0x80, t, lat_root[j]);
         if (no < CH_MAX) own[no++] = lat_voice[j];
@@ -1147,6 +1209,7 @@ static void key_ask(uint32_t c, uint32_t t, uint32_t id, uint32_t note, int echo
                                                  * MIDI's, whichever latched it, let go; else on. Its echo off if a
                                                  * key's: that one's echo went out) */
     int32_t h;
+    uint32_t cid;
     if (trk[t].arp) {
         if (c == NQ_TOGGLE && (h = arp_root(t, note)) >= 0) arp_take(t, (uint32_t)h, h < 27);
         else if (c == NQ_ON || c == NQ_TOGGLE) arp_add(t, id, note, echo);
@@ -1154,6 +1217,7 @@ static void key_ask(uint32_t c, uint32_t t, uint32_t id, uint32_t note, int echo
         return;
     }
     if (c == NQ_TOGGLE && (h = note_find_root(t, note)) >= 0) note_off(t, lat_id[h], SRC_KEY, lat_id[h] < 27u);
+    else if (c == NQ_TOGGLE && cl_find_root(t, note, &cid)) note_off(t, cid, SRC_KEY, cid < 27u);   /* (2.2: CELL) */
     else if (c == NQ_ON || c == NQ_TOGGLE) {
         gen_vel = id < sizeof id_vel ? id_vel[id] : 0u;   /* (2.1.4: TOUCH, the key's or the MIDI note's velocity) */
         note_on(t, id, note, SRC_KEY, echo, -1);

@@ -187,6 +187,10 @@ static const uint8_t SND_FACTORY[][SND_FSIZE] = {
     /* (2.1.6) MANDALORIA: the user's own HOWL sound (MANDALORIA.arcticsound), a factory sound now: the loop awake on
      * its own once a key wakes it, KNOB 2 wandering on the LFO */
     FSNDD(CAT_DRONE, 18, ENG_HOWL, 96, 63, 68, 78, 56, 31, 61, 48, 1, 0x00, 35, 31, 4, 4, 0, 0, 0),     /* MANDALORIA */
+    /* (2.2) EALLU (North Sami: a reindeer herd): Luovos boazu at CELL SUB, LATCH on: the first key the anchor, an octave
+     * under it; every key after it wakes one of the herd at its note (again: it goes), COUPLE making the rough ones rub,
+     * TONE slowly opening and closing, a long RELEASE for the ones let go */
+    FSNDD(CAT_DRONE, 19, ENG_DEEP, 138, 50, 70, 66, 100, 90, 127, 118, 1, 0x00, 7, 25, 6, 0, 30, 0, 0),  /* EALLU */
 };
 static const char *const SND_FNAME[] = {
     "POLAR NIGHT", "SNOW VEIL", "GLACIER PAD", "MIDNIGHT SUN", "LICHEN", "SNOWDRIFT", "PERMAFROST", "DEEP FJORD",
@@ -194,10 +198,10 @@ static const char *const SND_FNAME[] = {
     "CRYSTAL HARP", "BOWED ICICLE", "AURORA CHOIR", "TUNDRA VOICES", "BLIZZARD BREATH", "NORTHERN CALL",
     "EMPTY HORIZON", "TUNDRA STRINGS", "ICEBREAKER", "FOG HORN", "SVALBARD CELLO", "NORTH STRINGS", "SIGNAL FLARE",
     "WIND OVER ICE", "BIEGGA", "RIDDU", "POLAR HOWL", "WENDIGO", "FROZEN SCREAM", "WHITEOUT", "DEAD SIGNAL", "POLAR STILL", "III", "ICE WRAITH",
-    "SARVVIS", "GODDI", "LUOVOS", "MANDALORIA",
+    "SARVVIS", "GODDI", "LUOVOS", "MANDALORIA", "EALLU",
 };   /* (16 characters at most: the header beside HOME's tempo) */
 #define SND_NFACT (sizeof SND_FACTORY / sizeof SND_FACTORY[0])
-#define SND_DEFAULT (SND_NFACT - 5u)            /* the four tracks' sound at first power-on and at NEW: ICE WRAITH (2.1.6:
+#define SND_DEFAULT (SND_NFACT - 6u)            /* the four tracks' sound at first power-on and at NEW: ICE WRAITH (2.1.6:
                                                  * DEEP's three and MANDALORIA after it) */
 _Static_assert(SND_NFACT == sizeof SND_FNAME / sizeof SND_FNAME[0], "a name a factory sound");
 static const char *snd_fname(const uint8_t *r)  /* a factory sound's name, or 0 (the user's) */
@@ -635,7 +639,7 @@ static void pk_work(uint8_t *q)
         q[32 + t * 4u] = (uint8_t)clamp(trk[t].e_loop, 0, NELOOP - 1), q[33 + t * 4u] = (uint8_t)clamp(trk[t].e_onset, 0, 100);
         q[34 + t * 4u] = (uint8_t)clamp(trk[t].spread, 0, 100), q[35 + t * 4u] = (uint8_t)clamp(trk[t].detune, 0, 100);
         for (k = 0; k < 4u; k++) q[48 + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_JIEKNA][k], 0, 127);   /* (Jiekna) */
-        for (k = 0; k < 4u; k++) q[64 + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_DEEP][k], 0, 127);   /* (2.1.6, version
+        for (k = 0; k < 4u; k++) q[64 + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_DEEP][k], 0, ENGINES[ENG_DEEP]->max[k]);   /* (2.1.6, version
                                                  * 12: DEEP) */
     }
 }
@@ -677,7 +681,7 @@ static void uk_work(const uint8_t *q, uint32_t f, const uint16_t *vs)   /* (f: U
             trk[t].e_loop = on ? clamp(y[0], 0, NELOOP - 1) : 0, trk[t].e_onset = on ? clamp(y[1], 0, 100) : 0;
             trk[t].spread = on ? clamp(y[2], 0, 100) : 0, trk[t].detune = on ? clamp(y[3], 0, 100) : 0;
             for (k = 0; k < 4u; k++) trk[t].p[ENG_JIEKNA][k] = ex >= 64u ? clamp(x[48u + t * 4u + k], 0, 127) : T0.p[ENG_JIEKNA][k];
-            for (k = 0; k < 4u; k++) trk[t].p[ENG_DEEP][k] = ex >= 80u ? clamp(x[64u + t * 4u + k], 0, 127) : T0.p[ENG_DEEP][k];
+            for (k = 0; k < 4u; k++) trk[t].p[ENG_DEEP][k] = ex >= 80u ? clamp(x[64u + t * 4u + k], 0, ENGINES[ENG_DEEP]->max[k]) : T0.p[ENG_DEEP][k];
         }
         if (globals) {
             jk_len = !ex ? 2 : x[16] & 0x80u ? clamp(x[16] & 0x7F, 0, JK_NLEN - 1) : x[16] >= 6u ? JK_NLEN - 1 : x[16];   /* (ENDLESS: the last) */
@@ -732,7 +736,7 @@ static void pk_slot_dp(uint32_t s)
     uint32_t t, k;
     slot_dp[s][0] = DP_MARK;
     for (t = 0; t < NT; t++)
-        for (k = 0; k < 4u; k++) slot_dp[s][1u + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_DEEP][k], 0, 127);
+        for (k = 0; k < 4u; k++) slot_dp[s][1u + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_DEEP][k], 0, ENGINES[ENG_DEEP]->max[k]);
 }
 static void pk_slot(uint8_t *q)                 /* the four tracks, their sequences and locks into a slot (used) */
 {
@@ -773,7 +777,7 @@ static void uk_slot(const uint8_t *q, int isr)
     if (t < 4u && slot_dp[t][0] == DP_MARK) {   /* (2.1.6: its DEEP) */
         uint32_t u, k;
         for (u = 0; u < NT; u++)
-            for (k = 0; k < 4u; k++) trk[u].p[ENG_DEEP][k] = clamp(slot_dp[t][1u + u * 4u + k], 0, 127);
+            for (k = 0; k < 4u; k++) trk[u].p[ENG_DEEP][k] = clamp(slot_dp[t][1u + u * 4u + k], 0, ENGINES[ENG_DEEP]->max[k]);
     }
 }
 
