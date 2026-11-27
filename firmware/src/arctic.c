@@ -2393,6 +2393,8 @@ static void sys_load(void)                      /* the settings at power-on into
     sy_col = set.col, sy_mch = set.mch, sy_tune = set.tune, sy_scr = set.scr, sy_out = set.out, sy_clk = set.clk;
     sy_latch = set.latch, sy_usb = set.usb, sy_mod = set.mod;
     sy_snd = SYS4_SND(set.sys4), sy_help = !(set.sys4 & 2u), sy_touch = (int32_t)TCH_OF((set.sys4 >> 3) & 3u);
+    nw_bt = (set.sys4 >> 5) & 1u;               /* (2.1.9: NETWORK's BLUETOOTH before sys_sync, which builds sys4 from it:
+                                                 * read after it, the saved ON was lost at every start) */
     sys_sync();
     set_dirty = 0;
     if (!set.ver)                               /* (steps 20..24's; V1.0's are version 1: as they are) */
