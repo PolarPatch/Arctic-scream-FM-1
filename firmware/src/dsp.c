@@ -83,11 +83,14 @@ static inline void tsvf_coef(tsvf_t *c, int32_t cut, int32_t reso)   /* reso 0..
     tsvf_coef_k(c, cut, 8192 - reso * 7600 / 127);
 }
 
+/* (2.2.0, after GR!MM 3.0) the products are rounded (+ 4096 before the >> 13), not floored: a floor takes half a step off
+ * every sample, which the integrator of a low cutoff piles up into a DC offset (more than the sound itself at the lowest
+ * cutoff), and a DRIVE then turns it into a lopsided, wandering clip (a crumbling bass) */
 static inline int32_t tsvf_lp(const tsvf_t *c, int32_t in, int32_t *ic1, int32_t *ic2)
 {
     int32_t v3 = in - *ic2;
-    int32_t v1 = (c->a1 * *ic1 + c->a2 * v3) >> 13;
-    int32_t v2 = *ic2 + ((c->a2 * *ic1 + c->a3 * v3) >> 13);
+    int32_t v1 = (c->a1 * *ic1 + c->a2 * v3 + 4096) >> 13;
+    int32_t v2 = *ic2 + ((c->a2 * *ic1 + c->a3 * v3 + 4096) >> 13);
     *ic1 = clamp(2 * v1 - *ic1, -150000, 150000);
     *ic2 = clamp(2 * v2 - *ic2, -150000, 150000);
     return v2;
@@ -100,8 +103,8 @@ static const char *const FT_NAME[NFTYPE] = {"LP", "HP", "BP"};
 static inline int32_t tsvf_any(const tsvf_t *c, int32_t k, uint32_t type, int32_t in, int32_t *ic1, int32_t *ic2)
 {
     int32_t v3 = in - *ic2;
-    int32_t v1 = (c->a1 * *ic1 + c->a2 * v3) >> 13;
-    int32_t v2 = *ic2 + ((c->a2 * *ic1 + c->a3 * v3) >> 13);
+    int32_t v1 = (c->a1 * *ic1 + c->a2 * v3 + 4096) >> 13;
+    int32_t v2 = *ic2 + ((c->a2 * *ic1 + c->a3 * v3 + 4096) >> 13);
     *ic1 = clamp(2 * v1 - *ic1, -150000, 150000);
     *ic2 = clamp(2 * v2 - *ic2, -150000, 150000);
     return type == FT_LP ? v2 : type == FT_HP ? in - ((k * v1) >> 12) - v2 : (k * v1) >> 12;

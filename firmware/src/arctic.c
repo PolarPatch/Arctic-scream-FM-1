@@ -258,6 +258,29 @@ static void sc_take(uint32_t t, const int32_t *x, uint32_t n)
     sc_st[t] = st;
 }
 
+/* (2.2) GUOVSAGIS's scope (nordlys.c): while it shows, each track's sound (as HOME's wave: after its filter, before
+ * LEVEL; a track not heard, or at LEVEL 0: silence) into a ring, every other frame (22.05 kHz): Ruido's history */
+#define NL_RN 1024u                             /* (a power of 2: 46 ms) */
+static int16_t nl_ring[NT][NL_RN] __attribute__((section(".pool")));
+static volatile uint32_t nl_rw, nl_live;        /* (the write count; blocks it still runs, the main loop renews it) */
+static uint32_t nl_got;
+static void nl_take(uint32_t t, const int32_t *x, uint32_t n)
+{
+    uint32_t i, w = nl_rw;
+    if (!nl_live) return;
+    for (i = 0; i + 1u < n; i += 2u, w++) nl_ring[t][w & (NL_RN - 1u)] = (int16_t)clamp((x[i] + x[i + 1u]) >> 3, -32767, 32767);
+    nl_got |= 1u << t;
+}
+static void nl_block(uint32_t n)                /* (after the tracks: the silent ones' silence; on) */
+{
+    uint32_t t, i, w = nl_rw;
+    if (!nl_live) return;
+    for (t = 0; t < NT; t++)
+        if (!(nl_got >> t & 1u))
+            for (i = 0; i < n / 2u; i++) nl_ring[t][(w + i) & (NL_RN - 1u)] = 0;
+    nl_got = 0, nl_rw = w + n / 2u, nl_live--;
+}
+
 /* a x b >> 15 for a track's sum (its voices, a chord: past 16 bits, up to ~2^20), b Q15: exact, no 32-bit overflow
  * (mulq15's a * b wraps there: a crackle) */
 static inline int32_t mulq15w(int32_t a, int32_t b)
@@ -384,6 +407,9 @@ static int32_t fx_send(uint32_t t, int32_t s)   /* a send (0..127) times FX (0..
 {
     return s * 258 * clamp(trk[t].fx, 0, 200) / 100;
 }
+#ifndef HOST_TAP                                /* (tests/host.c: each track to a file, ARCTIC_TAPS) */
+#define HOST_TAP(t, x, n, g) ((void)0)
+#endif
 static void mix_tracks(int32_t *out, uint32_t used, uint32_t n)   /* the sounding tracks into out and the buses (LEVEL,
                                                  * PAN and the sends as the LFO moves them, lfo.c; the sends times
                                                  * TRACK's FX) */
@@ -427,6 +453,8 @@ static void mix_tracks(int32_t *out, uint32_t used, uint32_t n)   /* the soundin
             }
             trk_peak(t, x, n), ch_level(t, x, n);   /* (and WARP's and MORPH's level, chaos.c) */
             sc_take(t, x, n);                   /* (HOME's wave) */
+            if (lv) nl_take(t, x, n);           /* (2.2: GUOVSAGIS's) */
+            HOST_TAP(t, x, n, g);
             mix_add(out, 2u, x, mix_g[t][0], g[0], n);
             mix_add(out + 1, 2u, x, mix_g[t][1], g[1], n);
         } else {
@@ -435,6 +463,8 @@ static void mix_tracks(int32_t *out, uint32_t used, uint32_t n)   /* the soundin
             if (used >> t & 1u) {
                 trk_peak(t, x, n), ch_level(t, x, n);
                 sc_take(t, x, n);               /* (HOME's wave) */
+                if (lv) nl_take(t, x, n);       /* (2.2: GUOVSAGIS's) */
+                HOST_TAP(t, x, n, g);
                 mix_add(out, 2u, x, mix_g[t][0], g[0], n);
                 mix_add(out + 1, 2u, x, mix_g[t][1], g[1], n);
                 mix_add(dbus, 1u, x, mix_g[t][2], g[2], n);
@@ -452,6 +482,7 @@ static void mix_tracks(int32_t *out, uint32_t used, uint32_t n)   /* the soundin
         } else mix_gs[t] = 0;
         for (k = 0; k < 5u; k++) mix_g[t][k] = g[k];
     }
+    nl_block(n);
 }
 
 #ifdef FM1_LIVE_IN
@@ -495,6 +526,10 @@ static int32_t spk_g = 4096;                    /* (2.2) the speaker's and the j
  * hush_n: saves going on (they nest); hush_z: silent frames rendered since */
 static volatile uint32_t hush_n, hush_z;
 static int32_t hush_g = 4096;
+/* (2.2.0, after GR!MM 3.0) the output's level after the whole chain (MASTER, the limiter), before the hush: when a sample
+ * last reached -60 dBFS (OUTQ of the Q15 output); the saves wait for it quiet 1 s (save_gate) */
+#define OUTQ 33
+static volatile uint32_t out_loud_t = 0xFFFE0000u;   /* audio: fm1_ms then (at power-on: long ago) */
 static volatile uint8_t spk_mode, help_on = 1;  /* (2.2) SYSTEM 4: SOUND (0 AUTO, 1 HEADPHONES, 2 SPEAKER); HELP (ui.c) */
 /* (2.1.4) SOUND AUTO: the jack says (fm1_jack.h, after ZENITH-1's): the speaker's curve with nothing plugged in, the
  * whole range with headphones (and before the jack is read, and in the browser) */
@@ -560,7 +595,7 @@ static void out_stage(int32_t *out, uint32_t n)
 {
     int32_t g1 = out_gain(), g = out_g0 < 0 ? g1 : out_g0, gq = g << 8, gd = n ? ((g1 - g) << 8) / (int32_t)n : 0, env = out_env, ue = usb_env, ug = USB_G[usb_lvl <= USB_KMAX ? usb_lv(usb_lvl) : USB_L0], u[64];
     int32_t se = side_env, sg = spk_g, st, hg = hush_g, ht = hush_n ? 0 : 4096;
-    uint32_t i, rec = (uint32_t)usb_feeding(), spk = SPK_ON();
+    uint32_t i, rec = (uint32_t)usb_feeding(), spk = SPK_ON(), loud = 0;
     st = rec && usb_lvl > USB_LMAX && usb_lvl <= USB_KMAX ? 0 : 4096;   /* (2.2: SPK OFF while the computer takes it) */
     for (i = 0; i < n; i++) {
         int32_t x = clamp(out[2u * i], -500000, 500000), y = clamp(out[2u * i + 1u], -500000, 500000);
@@ -571,6 +606,8 @@ static void out_stage(int32_t *out, uint32_t n)
         if (sm_g != (spk ? 4096 : 0)) sm_g += spk ? 2 : -2;   /* (2.2: SOUND SPEAKER, ~50 ms) */
         if (sm_g) l = spk_eq(l, 0), r = spk_eq(r, 1);
         out_lim(&l, &r, &env);
+        if ((l < 0 ? -l : l) >= OUTQ || (r < 0 ? -r : r) >= OUTQ) loud = 1;   /* (2.2.0: before the hush: a muted output
+                                                 * is not quiet) */
         if (hg != ht) hg = ht ? (hg + 2 > 4096 ? 4096 : hg + 2) : (hg - 16 < 0 ? 0 : hg - 16);   /* (a save: hushed) */
         if (hg < 4096) l = (l * hg) >> 12, r = (r * hg) >> 12;
         if (rec) {                              /* (the USB recording: MASTER at its top, USB LEVEL's gain) */
@@ -588,17 +625,21 @@ static void out_stage(int32_t *out, uint32_t n)
     spk_g = sg;
     hush_g = hg;
     hush_z = hg ? 0u : hush_z + n;
+    if (loud) out_loud_t = fm1_ms;
     out_g0 = g1;
     out_env = env;
     usb_env = ue;
     side_env = se;
 }
 
+static void hd_say(const char *m);
 static void hush(int on)                        /* (2.1.1) around a flash step: on, the sound faded out and both
                                                  * halves silent first (40 ms at most); off, it comes back */
 {
     if (!on) { if (hush_n) hush_n--; return; }
     if (hush_n++) return;
+    if (fm1_ms - out_loud_t >= 40u) return;    /* (2.2.0: silent: nothing to fade, no wait) */
+    hd_say("SAVING");
 #if !defined DINGHY_HOST && !defined ARCTIC_WEB && !defined FM1_PLATFORM_FILE   /* (the FM-1's: its interrupt renders meanwhile) */
     {
         uint32_t t0 = fm1_ms;
@@ -905,7 +946,20 @@ static int take_from(uint32_t t, int phys, int rel, uint32_t *v)   /* track t's 
 #define CPU_HOT() (cpu_now > BUDGET_TICKS / 20u * 17u)
 #endif
 static volatile uint32_t cpu_took;              /* audio: notes that took a release over, hot (tests/probe.c) */
-static int pick_voice(uint32_t t, uint32_t note, uint32_t *v)
+static int take_tail(uint32_t t, uint32_t *v)   /* (2.2.0, after GR!MM 3.0) the quietest release tail (a fading note) of
+                                                 * any other track: its voice; none: 0. Never a note that sounds (held,
+                                                 * latched, playing) */
+{
+    uint32_t w, best = NV;
+    int32_t lv = 0x7FFFFFFF;
+    for (w = 0; w < NV; w++)
+        if (vc[w].stage == ST_REL && vc[w].trk != t && !voice_latched(w) && voice_level(w) < lv) lv = voice_level(w), best = w;
+    if (best < NV) { *v = best; return 1; }
+    return 0;
+}
+static int pick_voice(uint32_t t, uint32_t note, uint32_t *v, int more)   /* (2.2.0 more: a chord's 2nd and further notes:
+                                                 * so the chord stays whole, they may take another track's release tail,
+                                                 * never its sounding note) */
 {
     uint32_t w, u, most = 0, from = NT;
     int phys = trk[t].eng == ENG_PHYS && phys_count() >= PHYS_MAX;
@@ -922,8 +976,10 @@ static int pick_voice(uint32_t t, uint32_t note, uint32_t *v)
         for (w = 0; w < NV; w++)
             if (!voice_latched(w) && voice_idle(w)) { *v = w; return 1; }
     }
-    if (trk_voices(t, phys)) return take_from(t, phys, !phys, v);   /* (its own release; PHYS: else its oldest PHYS
-                                                 * note; none: not played) */
+    if (trk_voices(t, phys))                    /* (its own release; PHYS: else its oldest PHYS note; 2.2.0: a chord's 2nd
+                                                 * and further notes (not PHYS): else the quietest release tail of another
+                                                 * track; none: not played) */
+        return take_from(t, phys, !phys, v) || (more && !phys && take_tail(t, v));
     for (u = 0; u < NT; u++)                    /* (none at all: from the track holding the most) */
         if (u != t && trk_voices(u, phys) > most) most = trk_voices(u, phys), from = u;
     return from < NT && take_from(from, phys, 0, v);
@@ -1071,7 +1127,7 @@ static void note_on(uint32_t t, uint32_t id, uint32_t note, uint32_t src, int ec
     for (i = 0; i < n; i++) {
         if (i < no)                             /* its own voice again */
             v = own[i];
-        else if (!(gs ? gen_pick(t, ns[i], &v) : pick_voice(t, ns[i], &v))) {   /* (no voice of its own for it: not
+        else if (!(gs ? gen_pick(t, ns[i], &v) : pick_voice(t, ns[i], &v, i > 0u))) {   /* (no voice of its own for it: not
                                                  * played) */
             gen_short += src == SRC_GEN;
             continue;
@@ -1120,6 +1176,15 @@ static int quiet(void)                          /* nothing sounds, not even a re
                                                  * a GRAIN freeze: 10 s after the last voice the saves, uploads and the
                                                  * editor's writes go on; the flash's ~50 ms stops it a moment. Before,
                                                  * they waited for ever) */
+}
+#define SAVE_QUIET_MS 1000u                     /* (2.2.0, after GR!MM 3.0) the output at -60 dBFS or less this long:
+                                                 * the saves go on; */
+#define SAVE_FORCE_MS 60000u                    /* .. or the hands at rest this long (an INF SPACE, FREEZE, a feedback
+                                                 * that never ends): saved anyway, faded out around it (hush) */
+static int save_gate(uint32_t hands_rest)       /* the autosave, the settings' save: no voice sounds, and the output quiet
+                                                 * 1 s or the hands at rest 60 s */
+{
+    return voices_silent() && (fm1_ms - out_loud_t >= SAVE_QUIET_MS || hands_rest >= SAVE_FORCE_MS);
 }
 /* audio: the overload guard. Blocks that run over their time (6 voices of the heaviest sources, chords, all the
  * effects) leave the main loop no time: the screen stops, then the watchdog restarts the FM-1. Eight blocks in a row
@@ -1380,10 +1445,11 @@ static uint32_t fac_at;                         /* RESTORE confirmed: when it wr
 static uint32_t learn_st;                       /* MIDI LEARN: 0 none; 1 TURN A KNOB; 2 MOVE A CC (learn_to: the knob) */
 static uint8_t learn_to[4];                     /* (the page, the knob, the track, x) */
 static uint32_t scr_dark, scr_woke, t_hand;     /* SCREEN OFF: dark; a touch woke it (this pass); the hands' last touch */
-#define NSCR 7
+#define NSCR 8
 #define SCR_AUR 5u                              /* (SCREEN OFF's GUOVSSAHAS, GOVVA) */
 #define SCR_PIC 6u
-static const uint16_t SCR_S[NSCR] = {0, 60, 300, 900, 1800, 120, 60};   /* SCREEN OFF: NEVER, 1, 5, 15, 30 min (s); (2.0)
+#define SCR_NORD 7u                             /* (2.2: GUOVSAGIS, the second northern lights: nordlys.c) */
+static const uint16_t SCR_S[NSCR] = {0, 60, 300, 900, 1800, 120, 60, 60};   /* SCREEN OFF: NEVER, 1, 5, 15, 30 min (s); (2.0)
                                                  * GUOVSSAHAS: the northern lights after 2 min (ui.c ui_aurora); (2.2)
                                                  * GOVVA: the moving picture after 1 min (ui.c ui_govva) */
 static uint32_t scr_aur;                        /* (2.0) the screen "dark" as GUOVSSAHAS: lit, the aurora on it (2.2: 2,
@@ -1691,7 +1757,7 @@ static const char *lfo_dest_name(int32_t d)     /* DESTINATION: its name (a knob
 }
 static const char *const COL_NAME[5] = {"ICE", "AURORA", "VIOLET", "PLASMA", "MONO"};   /* SYSTEM: COLOUR */
 static const char *const SCR_NAME[NSCR] = {"NEVER", "1 MIN", "5 MIN", "15 MIN", "30 MIN", "GUOVSSAHAS",
-                                                 "GOVVA"};   /* SCREEN OFF */
+                                                 "GOVVA", "GUOVSAGIS"};   /* SCREEN OFF */
 static const char *const LEARN_NAME[3] = {"OFF", "LEARN", "CLEAR ALL"};   /* SYSTEM 2: MIDI LEARN */
 static char *mch_text(char *s, int32_t v)       /* MIDI CHANNEL: "1-4" .. "13-16", "ALL > SEL", "CH 1 > SEL" .. */
 {
@@ -2955,6 +3021,9 @@ static void app_start(void)                     /* once, at power-on: the saves,
     pj_slot = slot_cur;
     sys_load();                                 /* (the settings: the octave, SYSTEM's; the accent before the boot
                                                  * screen) */
+#ifdef DINGHY_HOST
+    if (getenv("ARCTIC_SCR")) set.scr = (uint8_t)atoi(getenv("ARCTIC_SCR")), sy_scr = set.scr;   /* (host: SCREEN OFF, for its films) */
+#endif
     nw_boot();                                  /* (2.1.9: the radio again, if it was left on) */
 
     ui_boot();                                  /* (the boot screen, UI_BOOT_MS: ui_update moves it) */
@@ -3434,7 +3503,8 @@ static void app_step(void)                      /* one pass of the main loop: on
         lcd_light(1);
     } else if (!scr_dark && set.scr && fm1_ms - t_hand >= SCR_S[set.scr % NSCR] * 1000u) {
         scr_dark = 1;
-        if (set.scr == SCR_PIC || set.scr == SCR_AUR) scr_aur = 2;   /* (2.1.6: GUOVSSAHAS the northern lights' card,
+        if (set.scr == SCR_NORD) scr_aur = 3;   /* (2.2: NORDLYS, ui.c's ui_nordlys) */
+        else if (set.scr == SCR_PIC || set.scr == SCR_AUR) scr_aur = 2;   /* (2.1.6: GUOVSSAHAS the northern lights' card,
                                                  * tundra_aurora, moving, always: ui.c's ui_govva; JAHKI's seasons on
                                                  * GOVVA only) */
         else lcd_light(0);
@@ -3443,7 +3513,8 @@ static void app_step(void)                      /* one pass of the main loop: on
 #ifndef APP_DRAW_APART
     if (!scr_dark || scr_aur) {
         idle_ok = 1;                            /* (2.0) MIDI in while the screen's DMA runs (app_idle) */
-        if (scr_aur == 2u) ui_govva(fm1_ms);
+        if (scr_aur == 3u) ui_nordlys(fm1_ms);
+        else if (scr_aur == 2u) ui_govva(fm1_ms);
         else if (scr_aur) ui_aurora(fm1_ms);
         else ui_update(set.oct);
         idle_ok = 0;
@@ -3484,11 +3555,11 @@ static void app_step(void)                      /* one pass of the main loop: on
                                              * the sequencer plays), the slots' checks */
 
     {                                           /* (a save waits for silence: since when) */
-        uint32_t w = !playing && (as_wait || sv_pend >= 0) && !voices_silent();
+        uint32_t w = !playing && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);
         if (w && !sv_wait) sv_said = fm1_ms;
         sv_wait = w;
     }
-    if (set_dirty && quiet() && !playing && fm1_ms - set_t > (usb_recording() ? SAVE_REST_REC_MS : 2000u)) {   /* 2 s
+    if (set_dirty && save_gate(fm1_ms - t_touch) && !playing && fm1_ms - set_t > (usb_recording() ? SAVE_REST_REC_MS : 2000u)) {   /* 2 s
                                              * after the change, when silent (a computer recording from the USB
                                              * audio: a minute, SAVE_REST_REC_MS) */
         hush(1);
@@ -3515,7 +3586,8 @@ static void app_step(void)                      /* one pass of the main loop: on
                                              * st_img; a save asked for: now) */
         uint32_t g = st_gen;
         as_next = fm1_ms + 500u;
-        if (!voices_silent() && !as_force)   /* (no flash while a voice sounds: it waits, if there is anything) */
+        if (!save_gate(fm1_ms - t_touch) && !as_force)   /* (no flash while a voice sounds or the output is above
+                                             * -60 dBFS, 2.2.0: it waits, if there is anything) */
             as_wait = (uint32_t)autosave_due();
         else {
             int rc;
@@ -3543,7 +3615,8 @@ static void app_draw(void)                      /* the screen as app_step draws 
     uint32_t aur = scr_aur;
     if (ui_force_n != force_seen) force_seen = ui_force_n, ui_force = 1;
     if (scr_dark && !aur) return;
-    if (aur == 2u) ui_govva(fm1_ms);
+    if (aur == 3u) ui_nordlys(fm1_ms);
+    else if (aur == 2u) ui_govva(fm1_ms);
     else if (aur) ui_aurora(fm1_ms);
     else ui_update(set.oct);
 }

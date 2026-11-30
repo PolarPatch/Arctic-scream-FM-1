@@ -371,6 +371,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         else if (k == 2u) S->fill = (uint8_t)((clamp(v, -50, 50) + 50) * 8 / 100), tune_text(S->val, v);
         else if (v == SCR_AUR) S->fill = 8, put_s(S->val, "GUOVS");   /* (2.0: the northern lights) */
         else if (v == SCR_PIC) S->fill = 8, put_s(S->val, "GOVVA");   /* (2.2: the moving picture) */
+        else if (v == SCR_NORD) S->fill = 8, put_s(S->val, "GUOV2");   /* (2.2: GUOVSAGIS, nordlys.c) */
         else if (v) S->fill = (uint8_t)(2 * v), put_s(put_u(S->val, SCR_S[clamp(v, 0, NSCR - 1)] / 60u), "M");
         else S->fill = 8, put_s(S->val, "NVR");
         return;
@@ -2865,6 +2866,7 @@ static void ui_govva(uint32_t now)
  * the screen) and shaded row by row: the night sky, the stars, the curtains' bands of colour, the strands of the
  * brightest rays, then the light over it all. All of it in cv_px (CV_MAX), the strip's canvas first. Main loop; the
  * first touch only wakes the screen (arctic.c). MONO: its dots, as every screen's */
+#include "nordlys.c"                             /* (2.2) NORDLYS */
 #include "aurora_tables.h"
 #define UI_AUR_MS 33u                           /* (a frame at most every 33 ms: pixelfx's 30 a second) */
 #define AU_R 4u                                 /* a strip's rows */

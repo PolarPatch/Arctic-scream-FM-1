@@ -31,6 +31,26 @@
  * that is erased (every byte 0xFF: it holds nothing, not even another firmware's data) gets its own; a slot that
  * holds anything is never touched there. RESTORE (SYSTEM 2's SAMPLES, the editor's FACTORY) writes all four.
  * Arctic Scream p0larpatch: none for now (SMP_FACT_N 0): power-on leaves the slots be, RESTORE empties all four (CLEAR). */
+/* (2.2.0, after GR!MM 3.0) a sample's erase or write is a flash window: the output, if not silent, faded out and held
+ * at zeros while the flash works (arctic.c hush) */
+static void hush(int on);
+static int smp_erase(uint32_t off)
+{
+    int rc;
+    hush(1);
+    rc = sample_flash_erase(off);
+    hush(0);
+    return rc;
+}
+static int smp_write(uint32_t off, const void *p, uint32_t n)
+{
+    int rc;
+    hush(1);
+    rc = sample_flash_write(off, p, n);
+    hush(0);
+    return rc;
+}
+
 #include "arctic_samples.h"
 
 #define SMP_SLOTS 4u
@@ -241,7 +261,7 @@ static uint32_t smp_factory(uint32_t k)
     if ((int32_t)k == up_slot)
         up_slot = -1;
     for (i = 0; i < SMP_SLOT_SIZE; i += 0x1000u)
-        if (sample_flash_erase(k * SMP_SLOT_SIZE + i))
+        if (smp_erase(k * SMP_SLOT_SIZE + i))
             return 2;
 #if SMP_FACT_N
     if (k >= SMP_FACT_N)
@@ -250,11 +270,11 @@ static uint32_t smp_factory(uint32_t k)
     for (i = 0; i < len; i += c) {              /* (through RAM: the flash does not read itself while it writes) */
         c = len - i < 256u ? len - i : 256u;
         memcpy(sx_buf, SMP_FACT_DATA[k] + i, c);
-        if (sample_flash_write(k * SMP_SLOT_SIZE + SMP_DATA_OFF + i, sx_buf, c))
+        if (smp_write(k * SMP_SLOT_SIZE + SMP_DATA_OFF + i, sx_buf, c))
             return 3;
     }
     memcpy(sx_buf, SMP_FACT_HDR[k], SMP_HDR_LEN);
-    if (sample_flash_write(k * SMP_SLOT_SIZE, sx_buf, SMP_HDR_LEN))
+    if (smp_write(k * SMP_SLOT_SIZE, sx_buf, SMP_HDR_LEN))
         return 3;
     smp_look(k);
 #endif
@@ -336,9 +356,9 @@ static void smp_frame(const uint8_t *f, uint32_t n, int silent)
                 rc = 1;
             else if ((int32_t)slot != up_slot || off != up_next || (off & 0xFFu))
                 rc = 4;
-            else if (!(off & 0xFFFu) && sample_flash_erase(slot * SMP_SLOT_SIZE + off))
+            else if (!(off & 0xFFFu) && smp_erase(slot * SMP_SLOT_SIZE + off))
                 rc = 2;
-            else if (sample_flash_write(slot * SMP_SLOT_SIZE + off, sx_buf, d))
+            else if (smp_write(slot * SMP_SLOT_SIZE + off, sx_buf, d))
                 rc = 3;
             else
                 up_next = off + d;
@@ -352,7 +372,7 @@ static void smp_frame(const uint8_t *f, uint32_t n, int silent)
         smp[slot].ready = 0;
         smp[slot].state = SS_EMPTY;
         smp[slot].name[0] = 0;
-        if (sample_flash_erase(slot * SMP_SLOT_SIZE))
+        if (smp_erase(slot * SMP_SLOT_SIZE))
             rc = 2;
         else {
             up_slot = (int32_t)slot;
@@ -367,7 +387,7 @@ static void smp_frame(const uint8_t *f, uint32_t n, int silent)
             rc = 5;
         else if ((crc = ~smp_crc(0xFFFFFFFFu, data, len)) != rd32(sx_buf + 20))
             rc = 5;
-        else if (sample_flash_write(slot * SMP_SLOT_SIZE, sx_buf, SMP_HDR_LEN))
+        else if (smp_write(slot * SMP_SLOT_SIZE, sx_buf, SMP_HDR_LEN))
             rc = 3;
         else {
             up_slot = -1;
@@ -378,7 +398,7 @@ static void smp_frame(const uint8_t *f, uint32_t n, int silent)
         smp[slot].state = SS_EMPTY;
         smp[slot].name[0] = 0;
         for (i = 0; i < SMP_SLOT_SIZE && !rc; i += 0x1000u)
-            if (sample_flash_erase(slot * SMP_SLOT_SIZE + i))
+            if (smp_erase(slot * SMP_SLOT_SIZE + i))
                 rc = 2;
         if ((int32_t)slot == up_slot)
             up_slot = -1;

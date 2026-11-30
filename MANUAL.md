@@ -50,7 +50,10 @@ Every track starts with **ICE WRAITH**, a Holvut sound that holds its notes: pre
   lit, and their lights follow OCT− and OCT+.
 - **Saving is automatic.** When the sequencer is stopped and everything is silent, your work saves itself, and it comes
   back at power-on as you left it. A latched drone never goes silent: the header says `SAVES WHEN SILENT`, and it saves
-  when you let it fall quiet (since 2.1.1; before, it saved anyway after 30 seconds, with a glitch in the sound). To
+  when you let it fall quiet (since 2.1.1; before, it saved anyway after 30 seconds, with a glitch in the sound).
+  Since 2.2.0 it also waits for the effects' tails: the output must be quiet (below −60 dB) for a second, or your hands
+  at rest for a minute (an endless reverb or FREEZE). A save that has to happen while something sounds fades the sound
+  out and back in around it, and the header says `SAVING`. To
   keep a change under a drone that you will switch off, save a slot. Turning JIEHKKI's START to or from ALWAYS saves
   at once.
 - **Saves you ask for happen at once** (since 1.5): a slot saved with SAVE + keys 5–8 or on PROJECTS, a sound saved on
@@ -543,7 +546,8 @@ Since 2.0 the attack swells instead of ramping: a note stays faint for most of a
   7th, 11th and 13th harmonics far from the keys' notes: old, strange colours for a drone. Set ROOT to your drone's
   root. Saved with the project.
 - **CHORD TYPE:** SCALE (the scale's own chord), MIN, MAJ, SUS2, SUS4, FIFTH, MIN7, MAJ7, DIM, ADD9, CLUSTER.
-- **VOICING:** CLOSE, OPEN, SPREAD, +OCT, DROP. Big chords use more of the six voices.
+- **VOICING:** CLOSE, OPEN, SPREAD, +OCT, DROP. Big chords use more of the six voices. Since 2.2.0 a chord stays
+  whole: when the voices run short, its extra notes may take another track's fading tail, never a note that sounds.
 
 <img src="docs/manual/screens/arp.png" alt="ARP" width="300" align="right">
 
@@ -663,6 +667,12 @@ Name them in the [editor](#14--the-editor-and-the-demo) (up to 10 characters).
 | SECTION | PATTERN (A–D / END) | REPEATS (1–16) | MODE |
 
 - **MODE:** OFF (PLAY loops the slot), SONG (once), SONG LOOP.
+- **Every track runs free** (since 2.2.0): a step's repeats and the next step never send a track back to step 1, so a
+  short pattern, or one at a faster DIVISION, is never cut off in the middle. Each track starts again only at the end of
+  its own pattern. The next step's slot comes in with every track keeping its place. A slot recalled while playing does
+  the same.
+- **MODE OFF while a song plays** keeps the slot playing and the chain waiting where it is. Turn MODE back to SONG and
+  it goes on from there; STOP forgets it.
 - **Record a song:** on SONG press **REC**, then **PLAY**, and switch slots with SAVE + keys 1–4.
 - **Hold GLO + keys 1–4** mutes T1–T4, **keys 5–8** solos them.
 - **ONE-SHOTS** (new in 2.1.4): hold **GLO** and press any of the other 19 keys, the five black keys among white keys
