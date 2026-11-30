@@ -195,12 +195,27 @@ static int ed_frame(const uint8_t *f, uint32_t n, int silent)
     if (cmd == ED_CPU) {                        /* -> the stages' count, then u35: the budget, NOW, PEAK, each stage;
                                                  * (1.5.2) then the stacks: the main loop's deepest and size, the
                                                  * interrupts' deepest and size (bytes; 0 where not measured) */
+#ifdef HL_N
+        uint8_t a[1 + 5u * (3u + CS_N + 4u + HL_N + 9u)], *w = a + 1;
+        uint32_t k, hv[HL_N];
+#else
         uint8_t a[1 + 5u * (3u + CS_N + 4u)], *w = a + 1;
         uint32_t k;
+#endif
         a[0] = CS_N;
         w = ed_wr35(w, BUDGET_TICKS), w = ed_wr35(w, cpu_now), w = ed_wr35(w, cpu_peak);
         for (k = 0; k < CS_N; k++) w = ed_wr35(w, cpu_stage[k]);
         w = ed_wr35(w, stk_main()), w = ed_wr35(w, STK_MAIN_SZ), w = ed_wr35(w, stk_irq()), w = ed_wr35(w, STK_IRQ_SZ);
+#ifdef HL_N                                     /* (2.2) then the health: platform.c hl_read's HL_N, in its order (USB
+                                                 * audio's glitches, the timer's gaps, the flash's interrupts off ..) */
+        hl_read(hv);
+        for (k = 0; k < HL_N; k++) w = ed_wr35(w, hv[k]);
+        w = ed_wr35(w, uac.pkts), w = ed_wr35(w, uac.frames), w = ed_wr35(w, uac.adj_up), w = ed_wr35(w, uac.adj_down);
+        w = ed_wr35(w, uac.r48 | uac.ring48 << 1 | uac.alt << 2 | uac.flowing << 3), w = ed_wr35(w, uac.rate_sets);
+        w = ed_wr35(w, uac.fill_lo), w = ed_wr35(w, uac.fill_hi), w = ed_wr35(w, usb.sof_seen);   /* (USB audio's packets:
+                                                 * sent, frames in them, one longer / shorter, the rate, its SET_CURs,
+                                                 * the ring's fill range, SOFs seen) */
+#endif
         ed_send(cmd, a, (uint32_t)(w - a), 0, 0, 0);
         return 1;
     }

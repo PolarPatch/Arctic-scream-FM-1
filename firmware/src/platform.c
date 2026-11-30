@@ -173,6 +173,11 @@ static const uint32_t SAVE_SECT[SAVE_NSECT] = {0xDF000u, 0xE5000u, 0xE6000u, 0xE
                              FL_IN(off, n, SAMPLE_AREA, SAMPLE_AREA + SAMPLE_AREA_LEN) || FL_IN(off, n, 0xDF000u, 0xE0000u) || \
                              FL_IN(off, n, 0xE5000u, 0xE8000u) || FL_IN(off, n, 0xFD000u, 0xFF000u))
 #define FL_UID 1                                /* (2.1.9: the radio's name and address, fl_uid_ram) */
+static uint8_t recovery_active;
+/* (2.2.0, after GR!MM 3.0) a flash chip that stays busy past its extended limit is reset and the FM-1 restarted
+ * (hal/fm1_flash.h fl_stuck): the restart is ours (not an unexpected reset); in the USB RESCUE one stuck chip must not
+ * mean the ROM's download mode, so it is made to come back to the rescue */
+#define FL_ON_STUCK() (hl_boot.clean = 1, recovery_active ? (bootguard.failed = 1, bootguard.pending = 1) : 0u)
 #include "fm1_flash.h"
 static uint8_t flash_ok;
 static int st_read(uint32_t off, void *dst, uint32_t n)
@@ -191,7 +196,6 @@ static int st_read(uint32_t off, void *dst, uint32_t n)
     return 0;
 }
 
-static uint8_t recovery_active;
 #define OTA_IDENTITY (recovery_active ? "FM-1_000" : FELUCCA_ID)
 #include "ota.c"
 static void recovery_poll(void);
@@ -393,7 +397,7 @@ static void hl_read(uint32_t *v)                /* the CPU command's health valu
 static void hl_clear(void)                      /* the peaks and counts since now (the starts stay) */
 {
     hl.gap = hl.late = hl.stall = hl.lost = hl.dur = hl.bat_hi = 0, hl.bat_lo = 1023u;
-    fm1_wdt_gap = fl_irq_max = fl_irq_slow = 0;
+    fm1_wdt_gap = fl_irq_max = fl_irq_slow = fl_late_ops = fl_late_max_us = 0;
 }
 static int usb_recording(void) { return usb.config && !usb.suspended && uac.alt && uac.flowing; }   /* a computer
                                                  * reads the USB audio now (a DAW with the FM-1 as its input, recording

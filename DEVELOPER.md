@@ -250,6 +250,25 @@ python3 tools/fm1_install.py build/arctic-scream.fwsc --yes
 - It installs from V15 (`FM-1_015`), or from any other firmware.
 - If an install is cut off, the FM-1 comes back in update mode. Run the same command again to finish the write.
 
+## Record the FM-1 on a computer (noted 2026-11-27)
+
+The FM-1 is a USB audio input (44.1 or 48 kHz, as the computer asks). Record it with an ordinary audio app (GarageBand,
+QuickTime, Audacity, a DAW) or with:
+
+```sh
+pip install sounddevice
+python3 tools/fm1_record.py take.wav --minutes 45          # PortAudio (CoreAudio on macOS), 48 kHz stereo 16-bit
+```
+
+- **Never ffmpeg's avfoundation on macOS** (`ffmpeg -f avfoundation -i ":N"`): it lost ~10 % of the audio, up to ~75 %
+  under load (43,000 frames a second of 48,000; small jumps several times a second), from any USB audio input. The
+  FM-1 was not at fault: it sent every packet. PortAudio took 48,011 frames a second with no jumps.
+- **Check the FM-1's side:** `python3 tools/fm1_cpu.py --once` prints, besides the CPU, the health and USB audio:
+  `USB AUDIO` (ring dry / full, no packet ready, host stopped), `TIMER` (the 2 kHz tick's gaps), `FLASH` (interrupts
+  off), `UAC` (packets, frames a packet, the rate, the ring's fill). All zeros under USB AUDIO, ~48 frames a packet at
+  48 kHz: the FM-1 is fine, look at the computer.
+- With two devices on one computer (an FM-1 and an SMK-37), give each tool `--port` / `--device` with the exact name.
+
 ## Release and publish
 
 - **Code:** `main` on https://github.com/PolarPatch/Arctic-scream-FM-1. The commits are authored as stevenilsen

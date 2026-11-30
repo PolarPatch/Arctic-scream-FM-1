@@ -242,8 +242,9 @@ class Updater:
 
     def candidates(self, only_port):
         names = self.backend.input_names()
-        if self.port:
-            mine = [n for n in names if self.port.lower() in n.lower()]
+        if self.port:                  # (the exact name first: "Felucca" is not "Felucca Update")
+            mine = [n for n in names if n.lower() == self.port.lower()] or \
+                   [n for n in names if self.port.lower() in n.lower()]
             if only_port:
                 return mine
             return mine + [n for n in names if n not in mine and PORT_RE.search(n)]
@@ -274,6 +275,22 @@ class Updater:
                 return dev
             time.sleep(DELAY["retry"])
         return None
+
+    def count(self, want):
+        """how many ports answer as want (another device of the same kind beside it: which one is ours?)"""
+        n, outs = 0, self.backend.output_names()
+        for name in self.candidates(False):
+            out = pair_output(name, outs)
+            if not out:
+                continue
+            try:
+                link = self.backend.open(name, out)
+            except Exception:
+                continue
+            ident = handshake(link, 2)
+            link.close()
+            n += bool(ident and want(ident))
+        return n
 
     def serve(self, link, image, finish, idle, progress):
         """answer read requests until the device asks for `finish`; -> (served, finished, lost)"""
@@ -318,7 +335,12 @@ class Updater:
                                f"{served} requests; nothing was written")
         step("loader")
         time.sleep(DELAY["loader"])
-        ota = self.wait_for(lambda i: i.loader, DELAY["wait_loader"])
+        mine = lambda i: i.loader and model_of(i.text) == model_of(dev.id.text)   # (this device's loader, never
+        ota = self.wait_for(mine, DELAY["wait_loader"])                          # another model's beside it)
+        if ota and self.count(mine) > 1:
+            ota.link.close()
+            raise InstallError("twoloaders", "two devices of this model are in update mode: unplug the other one, "
+                                             "then run the install again; nothing was written")
         if not ota:
             raise InstallError("noloader", "the update loader did not appear. Replug the USB cable and "
                                            "run the install again: the FM-1 stays in update mode until it is done")
@@ -341,7 +363,7 @@ class Updater:
     def verify(self, product, step):
         step("reboot")
         time.sleep(DELAY["reboot"])
-        back = self.wait_for(lambda i: not i.loader, DELAY["wait_reboot"])
+        back = self.wait_for(lambda i: not i.loader and i.text == product, DELAY["wait_reboot"])
         if not back:
             raise InstallError("noreturn", "the FM-1 did not come back: power-cycle it")
         back.link.close()

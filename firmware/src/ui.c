@@ -341,6 +341,11 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         if (eng == ENG_PHYS && k == 3u) put_s(S->lab, md == PM_MEMB ? "BEND" : md == PM_SYMP ? "BUZZ" : "BOW");
         if (eng == ENG_SAMPLE && k == 0u) { put_u(S->val, (uint32_t)v + 1u); return; }   /* (the name: the caption) */
         if (eng == ENG_VA && k == 0u) { put_s(S->val, v == WAVE_SUPER ? "SUPER" : v == WAVE_SQR ? "SQR" : "SAW"); return; }
+        if (eng == ENG_DEEP && k == 0u && v >= DP_CELL) {   /* (2.2: CELL's three, the caption says them whole) */
+            int32_t c = dp_cell(v);
+            put_s(S->val, c == 1 ? "CELL" : c == 2 ? "SUB" : "2SUB");
+            return;
+        }
         if (eng == ENG_PHYS && k == 0u) { put_s(S->val, md == PM_MEMB ? "MEMB" : md == PM_SYMP ? "SYMP" : N_PHYS_MODEL[md]); return; }
         if (mx <= 24 || (eng == ENG_SAMPLE && k == 2u) || (eng == ENG_VOICE && k == 0u) ||
             (eng == ENG_PHYS && k == 1u && md == PM_SYMP)) {   /* (the source's own words) */
@@ -366,6 +371,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         else if (k == 2u) S->fill = (uint8_t)((clamp(v, -50, 50) + 50) * 8 / 100), tune_text(S->val, v);
         else if (v == SCR_AUR) S->fill = 8, put_s(S->val, "GUOVS");   /* (2.0: the northern lights) */
         else if (v == SCR_PIC) S->fill = 8, put_s(S->val, "GOVVA");   /* (2.2: the moving picture) */
+        else if (v == SCR_NORD) S->fill = 8, put_s(S->val, "GUOV2");   /* (2.2: GUOVSAGIS, nordlys.c) */
         else if (v) S->fill = (uint8_t)(2 * v), put_s(put_u(S->val, SCR_S[clamp(v, 0, NSCR - 1)] / 60u), "M");
         else S->fill = 8, put_s(S->val, "NVR");
         return;
@@ -1494,8 +1500,11 @@ static void pic_deep(void)
     static const uint16_t R[4][4] = {{4, 4, 4, 4}, {2, 4, 4, 6}, {1, 2, 4, 6}, {1, 2, 4, 4}};   /* (DP_RAT's, x 4) */
     const volatile int32_t *p = trk[sel].p[ENG_DEEP];
     int32_t dp = clamp(p[0], 0, 127), cp = clamp(p[1], 0, 127), dr = clamp(p[2], 0, 127), tn = clamp(p[3], 0, 127);
-    int32_t y[55], i, j, si = dp * 3 / 128;
+    int32_t y[55], i, j, si = dp * 3 / 128, cm = dp_cell(clamp(p[0], 0, DP_MAX)), an = -1;
     char l[16], r[16], t[12];
+    if (cm)                                     /* (2.2: CELL, the selected track's anchor: its voice) */
+        for (i = 0; i < (int32_t)NV && an < 0; i++)
+            if (vc[i].stage != ST_OFF && vc[i].trk == sel && vc[i].eng == ENG_DEEP) an = i;
     dp_text(p, 0u, t);
     put_s(t[0] >= '0' && t[0] <= '9' ? put_s(l, "DEPTH ") : l, t);
     put_s(put_u(put_s(r, "COUPLE "), (uint32_t)(cp * 100 / 127)), "%");
@@ -1504,6 +1513,12 @@ static void pic_deep(void)
         uint32_t cyc = R[si][j] + (j == 3 && si == 3);   /* (the rub: a hair faster than the note) */
         int32_t base = 132 - j * 24, amp = 6 + (3 - j) * 3 + (j == 0) * dp / 32;
         uint32_t lv = (uint32_t)clamp(6 + tn / 16 + hw_wave((hw_ph / 3u + (uint32_t)j * 64u) & 255u) * dr / 127 / 16, 3, 15);
+        if (cm) {                               /* (CELL: the anchor's wave as DEPTH puts it, each woken one at its
+                                                 * note above it, as bright as it sounds; a silent one dim) */
+            int32_t d = an >= 0 && j ? (int32_t)dr_note[an][j] - (int32_t)vc[an].note : 0;
+            cyc = j ? (uint32_t)clamp(4 + d / 3, 1, 16) : 4u >> (cm - 1);
+            if (j) lv = an >= 0 ? (uint32_t)clamp((int32_t)lv * dr_lv[an][j] / 32767, 1, 15) : 1u;
+        }
         for (i = 0; i < 55; i++) {
             uint32_t ph = (uint32_t)i * cyc * 256u / 27u + hw_ph * cyc;
             int32_t bend = hw_wave(((uint32_t)i * 9u + hw_ph * 3u + (uint32_t)j * 40u) & 255u) * cp / 127;   /* (COUPLE) */
@@ -2851,6 +2866,7 @@ static void ui_govva(uint32_t now)
  * the screen) and shaded row by row: the night sky, the stars, the curtains' bands of colour, the strands of the
  * brightest rays, then the light over it all. All of it in cv_px (CV_MAX), the strip's canvas first. Main loop; the
  * first touch only wakes the screen (arctic.c). MONO: its dots, as every screen's */
+#include "nordlys.c"                             /* (2.2) NORDLYS */
 #include "aurora_tables.h"
 #define UI_AUR_MS 33u                           /* (a frame at most every 33 ms: pixelfx's 30 a second) */
 #define AU_R 4u                                 /* a strip's rows */

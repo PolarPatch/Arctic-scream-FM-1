@@ -179,6 +179,9 @@ static inline uint32_t vinc(int32_t p16)
 #define VX_POOL 4096u
 static int16_t vx_pool[NV][VX_POOL] __attribute__((section(".pool")));
 
+typedef struct { int32_t atk, sus; uint32_t dec, rel; } env_c_t;   /* (the tracks' ENV as steps: env_coef below; here
+                                                 * for deep.c's CELL, a generator let go) */
+static env_c_t env_c[NT];
 #include "analog.c"                             /* the engines */
 #include "fm.c"
 #include "sampler.c"
@@ -206,6 +209,7 @@ static const int32_t GEN_ATK[8] = {2434783, 608696, 202899, 81159, 40580, 20290,
  * sounding goes on up from where it is) */
 static void voice_start(uint32_t v, uint32_t t, uint32_t note)
 {
+    cl_forget(v);                               /* (2.2: CELL's notes on its generators let go) */
     vc_wvel[v] = gen_vel, vc_watk[v] = gen_atk; /* (GENERATE's; 0 0: the voice as ever) */
     vc[v].want_note = (uint8_t)note;
     vc[v].want_trk = (uint8_t)t;
@@ -214,6 +218,7 @@ static void voice_start(uint32_t v, uint32_t t, uint32_t note)
 }
 static void voice_release(uint32_t v)
 {
+    cl_forget(v);
     vc[v].want_on = 0;
     vc[v].req++;
 }
@@ -270,8 +275,6 @@ static void voice_begin(voice_t *v)             /* a note from silence */
 /* the tracks' ENV as steps, from the knobs, once a render: ATTACK a linear step (Q24 a control step), DECAY and RELEASE
  * the share of the way left a control step (Q16: 60 dB in the time), SUSTAIN (Q24). The times: ATTACK 1 ms x
  * 2^(v 20 / 192) (~9.6 s at 127), DECAY 10 ms x 2^(v 15 / 192) (~9.7 s), RELEASE 10 ms x 2^(v 16.5 / 192) (~19 s) */
-typedef struct { int32_t atk, sus; uint32_t dec, rel; } env_c_t;
-static env_c_t env_c[NT];
 static uint32_t env_k(uint32_t t_ms_q16)        /* 60 dB in t: 6.9 / (t / 0.726 ms) of the way a control step, Q16 */
 {
     uint32_t k = (uint32_t)((((uint64_t)328516u) << 16) / t_ms_q16);   /* (64 / 32: the chip's divide) */

@@ -299,3 +299,30 @@ over it) waits: fm1-base's BLE stack (Henri David's, from Optimist) is a far big
 Tekstuur's vector point mixes its four layers (a corner one layer, the middle all) and Evolve moves it by itself. Here:
 the four tracks' levels from one point that drifts slowly (DRONE-like rates, minutes), so the mix keeps finding new
 blends. Not built.
+
+## From GR!MM 3.0 (noted 2026-11-30, after 2.2.0)
+
+GR!MM 3.0 (2026-11-30) brought fixes already ported into 2.2.0 (`LICENSING.md`: the flash driver's waits, the VA
+filter's rounding, whole chords, song mode's free tracks, the quiet saves). Two more of its features are worth taking,
+after 2.2.0:
+
+### 25. DRIVE MODE: MIX / SEND
+
+In GR!MM 3.0 DRIVE became a send effect (each track's DRIVE send in MIXER 1, the DRIVE page's MIX the return). Old
+projects sound different there: a DRIVE above 0 with every send at 0 goes silent. Here it would be a choice, not a
+replacement: DRIVE MODE on the DRIVE page, **MIX** (as now, the default; every old project as it was) or **SEND** (only
+the tracks sent to it are driven: a drone's bass driven, the pad clean). Needs a send per track in MIXER and a spare bit
+or byte in the project for the mode and the sends (no record grows if spare bits are found, as GR!MM did).
+
+### 26. SCALE MODE: MIX / SOLO
+
+GR!MM 3.0's SCALE MODE (SCALE page, KNOB 4): MIX as now, one ROOT and SCALE for all; SOLO each track its own ROOT and
+SCALE (or none): keys, REC, MIDI in, GRID NOTE, SEQ RANDOM / MUTATE, GENERATE, chord steps follow the track's own. Less
+pressing for drones (mostly one key), and it touches the save format (GR!MM keeps the own scale in spare bits of the FM
+patch and the track record, MODE in a spare project bit). Read GR!MM's `scale.c` and commits 8a7f5ea, 32c6aaa first.
+
+### 27. GUOVSAGIS as HOME (noted 2026-11-30, after 2.2.0)
+
+A SYSTEM setting, HOME: WAVES / NORDLYS. NORDLYS: HOME is GUOVSAGIS's strands while you play, the knob row at the bottom
+gone; a knob turned shows its setting over the picture (LEVEL 84, CUTOFF, WARP, MORPH and the value) for 3-5 s, then
+it fades out. WAVES: HOME as now.

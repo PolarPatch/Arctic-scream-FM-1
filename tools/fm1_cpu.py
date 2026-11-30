@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fm1_sample_upload import Link  # noqa: E402  (the FM-1's MIDI ports)
 
 CPU = 25
+TICKS_US = 24                              # (the timer ticks per microsecond: FM1_TICKS_PER_US)
 NAMES = ["VOICES", "MIX", "GRAIN", "DELAY", "SPACE", "TAPE", "PERFORM", "MASTER", "DRIVE", "SCAN"]
 
 
@@ -43,6 +44,19 @@ def reading(link):
         if ms and isz:
             line += (f"\nSTACK main {mu} of {ms} B ({100.0 * mu / ms:.0f}%)"
                      f"  interrupts {iu} of {isz} B ({100.0 * iu / isz:.0f}%)")
+    k0 = 3 + n + 4
+    if len(r) >= 1 + 5 * (k0 + 25):           # (2.2) the health (platform.c hl_read)
+        h = [rd35(r[1 + 5 * k:6 + 5 * k]) for k in range(k0, k0 + 25)]
+        tk = lambda t: f"{t / TICKS_US / 1000:.2f} ms"
+        line += (f"\nUSB AUDIO  ring dry {h[0]}  ring full {h[1]}  no packet ready {h[2]}  host stopped {h[3]}"
+                 f"   USB resets {h[4]} suspends {h[5]} frozen {h[6]}"
+                 f"\nTIMER  longest gap {tk(h[8])}  late >0.2 ms {h[9]}  >1 ms {h[10]}  >10 ms {h[11]}"
+                 f"   FLASH irq off max {tk(h[13])}  >1 ms {h[14]}   up {h[24] / 1000:.0f} s")
+    if len(r) >= 1 + 5 * (k0 + 34):
+        u = [rd35(r[1 + 5 * k:6 + 5 * k]) for k in range(k0 + 25, k0 + 34)]
+        line += (f"\nUAC  packets {u[0]}  frames {u[1]} ({u[1] / max(1, u[0]):.2f} a packet)  +1 {u[2]}  -1 {u[3]}"
+                 f"  rate {'48k' if u[4] & 1 else '44.1k'} ring {'48k' if u[4] & 2 else '44.1k'} alt {u[4] >> 2 & 1}"
+                 f" flowing {u[4] >> 3 & 1}  SET_CUR {u[5]}  fill {u[6]}..{u[7]}  SOFs {u[8]}")
     return line
 
 

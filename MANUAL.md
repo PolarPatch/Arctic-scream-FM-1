@@ -50,7 +50,10 @@ Every track starts with **ICE WRAITH**, a Holvut sound that holds its notes: pre
   lit, and their lights follow OCT− and OCT+.
 - **Saving is automatic.** When the sequencer is stopped and everything is silent, your work saves itself, and it comes
   back at power-on as you left it. A latched drone never goes silent: the header says `SAVES WHEN SILENT`, and it saves
-  when you let it fall quiet (since 2.1.1; before, it saved anyway after 30 seconds, with a glitch in the sound). To
+  when you let it fall quiet (since 2.1.1; before, it saved anyway after 30 seconds, with a glitch in the sound).
+  Since 2.2.0 it also waits for the effects' tails: the output must be quiet (below −60 dB) for a second, or your hands
+  at rest for a minute (an endless reverb or FREEZE). A save that has to happen while something sounds fades the sound
+  out and back in around it, and the header says `SAVING`. To
   keep a change under a drone that you will switch off, save a slot. Turning JIEHKKI's START to or from ALWAYS saves
   at once.
 - **Saves you ask for happen at once** (since 1.5): a slot saved with SAVE + keys 5–8 or on PROJECTS, a sound saved on
@@ -151,7 +154,7 @@ level. (After TheGrizard's After Images and its DRIFT; written anew for Arctic S
 | **PHASE** | WAVE | WAVE2 | DCW | DETUNE | Phase distortion |
 | **Biegga** | GUST | HOWL | TONE | SNOW | The wind: noise singing at the note (new in 2.0) |
 | **Jiekna** | STRIKE | RING | HOLLOW | BRITTLE | Ice that sings when struck or bowed: a loop tuned to the note (new in 2.1) |
-| **Luovos boazu** | DEPTH | COUPLE | DRIFT | TONE | A deep, calm drone from below: four sines playing into each other (new in 2.1.6) |
+| **Luovos boazu** | DEPTH | COUPLE | DRIFT | TONE | A deep, calm drone from below: four sines playing into each other (new in 2.1.6); past DARK RUB, CELL: the keys wake them one by one (new in 2.2.0) |
 
 ### Holvut, the feedback voice
 
@@ -256,7 +259,7 @@ over by itself.
 
 - **DEPTH:** how far down it reaches. `UNISON` all four at the note (a slow chorus); `SUB, FIFTH` an octave under and
   a fifth over; `TWO SUBS` two octaves under; `DARK RUB` two octaves under and a minor second over the note, the dark
-  friction of a cluster. Between them the generators glide. Nothing goes below ~22 Hz: a generator that would, plays an
+  friction of a cluster. Between them the generators glide. Past DARK RUB: CELL (below). Nothing goes below ~22 Hz: a generator that would, plays an
   octave up.
 - **COUPLE:** at `PURE` four clean sines; turned up, each generator bends the next one's phase, and the sound grows
   warmer and rougher, a growl from below. It never runs away into a howl: the bend is bounded.
@@ -266,9 +269,24 @@ over by itself.
 - Three factory sounds (DRONE, after ICE WRAITH): **SARVVIS** (a reindeer bull: two octaves under, warm, a slow swell), **GODDI**
   (the wild reindeer: the dark rub, COUPLE drifting) and **LUOVOS** (loose, roaming free: an octave under and a fifth over,
   purer, its TONE opening and closing). The names are North Sami (sanit.oahpa.no). Hold one low note, LATCH on, and leave it.
+- **CELL (new in 2.2.0):** turn DEPTH past DARK RUB for `CELL`, `CELL SUB` and `CELL 2 SUBS`. Now the four
+  generators are one instrument you play:
+  - The first key is the **anchor**: one generator at the note (`CELL`), an octave under it (`CELL SUB`) or two
+    (`CELL 2 SUBS`). The other three are silent.
+  - Every key after it, while the anchor is held or latched, **wakes the next generator** at its own note: it glides
+    there, swells up as hard as you struck the key, then settles a little. A fourth key takes over the one woken
+    longest ago.
+  - Let a key go and only its generator fades away, over the track's RELEASE; the rest sound on. Let the anchor go and
+    all of it goes.
+  - COUPLE bends each generator by the one before it, as loud as that one sounds, so the rough intervals to the anchor
+    (a minor second, a tritone) rub and growl by themselves, and the fifths and octaves stay clean.
+  - With LATCH on: tap the anchor, then tap keys to wake and silence the herd above it.
+  - The screen shows the anchor's wave and each woken generator at its note, as bright as it sounds.
+  - A new factory sound, **EALLU** (North Sami: a reindeer herd): CELL SUB with LATCH on.
 - DRONE's BORGA moves COUPLE, DRIFT and TONE; DEPTH stays where you set it.
 - The idea, coupled oscillators that pull on each other and drift apart, comes from the DRONE engine in bonszaimusic's
-  [Caravel](https://github.com/bonszaimusic/caravel) firmware (itself after the LYRA-8); written anew, none of its code.
+  [Caravel](https://github.com/bonszaimusic/caravel) firmware (itself after the LYRA-8), and CELL from its drone cells;
+  written anew, none of its code.
 
 <br clear="right">
 
@@ -528,7 +546,8 @@ Since 2.0 the attack swells instead of ramping: a note stays faint for most of a
   7th, 11th and 13th harmonics far from the keys' notes: old, strange colours for a drone. Set ROOT to your drone's
   root. Saved with the project.
 - **CHORD TYPE:** SCALE (the scale's own chord), MIN, MAJ, SUS2, SUS4, FIFTH, MIN7, MAJ7, DIM, ADD9, CLUSTER.
-- **VOICING:** CLOSE, OPEN, SPREAD, +OCT, DROP. Big chords use more of the six voices.
+- **VOICING:** CLOSE, OPEN, SPREAD, +OCT, DROP. Big chords use more of the six voices. Since 2.2.0 a chord stays
+  whole: when the voices run short, its extra notes may take another track's fading tail, never a note that sounds.
 
 <img src="docs/manual/screens/arp.png" alt="ARP" width="300" align="right">
 
@@ -648,6 +667,12 @@ Name them in the [editor](#14--the-editor-and-the-demo) (up to 10 characters).
 | SECTION | PATTERN (A–D / END) | REPEATS (1–16) | MODE |
 
 - **MODE:** OFF (PLAY loops the slot), SONG (once), SONG LOOP.
+- **Every track runs free** (since 2.2.0): a step's repeats and the next step never send a track back to step 1, so a
+  short pattern, or one at a faster DIVISION, is never cut off in the middle. Each track starts again only at the end of
+  its own pattern. The next step's slot comes in with every track keeping its place. A slot recalled while playing does
+  the same.
+- **MODE OFF while a song plays** keeps the slot playing and the chain waiting where it is. Turn MODE back to SONG and
+  it goes on from there; STOP forgets it.
 - **Record a song:** on SONG press **REC**, then **PLAY**, and switch slots with SAVE + keys 1–4.
 - **Hold GLO + keys 1–4** mutes T1–T4, **keys 5–8** solos them.
 - **ONE-SHOTS** (new in 2.1.4): hold **GLO** and press any of the other 19 keys, the five black keys among white keys
@@ -795,6 +820,10 @@ settings belong to the FM-1, not the project.
   or SKY on; then GUOVSSAHAS too shows the seasons instead of the aurora). Much
   lighter for the FM-1 than GUOVSSAHAS while it plays. When the picture changes (a new season), the old one melts into
   the new over three seconds, cell by cell. The first touch, any knob or button, brings the page back.
+  **GUOVSAGIS** (new in 2.2.0; on the knob `GUOV2`): the four tracks' waves as thin, glowing strands on an empty black
+  screen, each track in its own aurora colour (green, teal, violet, pink), the mix as a pale line through them. Steep
+  parts of a wave burn dimmer, slow parts brighter, as on an old oscilloscope (after Ruido's scope, by Miguel HD). The
+  first touch brings the page back.
 - **MIDI LEARN:** set LEARN, turn a knob on the FM-1, then move one on your controller. Up to 32 links.
 - **SEQ MIDI OUT:** sends the sequencer's and the arpeggiator's notes out over USB, and (new in 2.1) JIEHKKI's own
   notes, each track's on its channel, so another synth, a DAW or a MIDI-to-CV box can follow the piece.

@@ -26,6 +26,16 @@
 #endif
 #define FS 44100u
 #define HALF_FRAMES 256u
+/* (2.2) ARCTIC_TAPS=PREFIX: each track as mixed (after its filter, at its LEVEL and PAN, before the effects) to
+ * PREFIX-T1.f32 .. T4.f32, mono float32 at FS, a block at a time (silent tracks: zeros): a film's waves */
+static float host_trk_b[4][HALF_FRAMES];
+#define HOST_TAP(t, x, n, g) host_trk_tap(t, x, n, g)
+static void host_trk_tap(uint32_t t, const int32_t *x, uint32_t n, const int32_t *g)
+{
+    uint32_t i;
+    if (t < 4u && n <= HALF_FRAMES)
+        for (i = 0; i < n; i++) host_trk_b[t][i] = (float)x[i] * (float)(g[0] + g[1]) / 65536.0f;
+}
 
 static volatile uint32_t fm1_ms;
 static struct { uint32_t notes, buttons; } fm1_in;
@@ -597,8 +607,23 @@ static void platform_poll(void)                 /* one call = one millisecond */
         memset(blk, 0, sizeof blk);
         {
             uint32_t t0 = fm1_ticks(), dt;
+            memset(host_trk_b, 0, sizeof host_trk_b);
             host_in_audio = 1;
             app_audio(blk, HALF_FRAMES);
+            {
+                static FILE *tf[4];
+                static int topen;
+                uint32_t k;
+                if (!topen) {
+                    topen = 1;
+                    for (k = 0; getenv("ARCTIC_TAPS") && k < 4u; k++) {
+                        char nm[512];
+                        snprintf(nm, sizeof nm, "%s-T%u.f32", getenv("ARCTIC_TAPS"), k + 1u);
+                        tf[k] = fopen(nm, "wb");
+                    }
+                }
+                for (k = 0; k < 4u; k++) if (tf[k]) fwrite(host_trk_b[k], 4, HALF_FRAMES, tf[k]);
+            }
             host_in_audio = 0, host_frames += HALF_FRAMES;
             dt = fm1_ticks() - t0;
             static uint32_t sum, cnt;
@@ -614,7 +639,9 @@ static void platform_poll(void)                 /* one call = one millisecond */
         wav_n += HALF_FRAMES;
     }
     if (frame_fps) {                            /* a film: a frame every 1/fps s, as the screen is then */
-        if ((uint64_t)frame * 1000u <= (uint64_t)fm1_ms * frame_fps) {
+        static uint32_t from = 1u;              /* (ARCTIC_FRAMES_FROM=ms: the film from then on, its frames from 0) */
+        if (from == 1u) from = getenv("ARCTIC_FRAMES_FROM") ? (uint32_t)atoi(getenv("ARCTIC_FRAMES_FROM")) : 0u;
+        if (fm1_ms >= from && (uint64_t)frame * 1000u <= (uint64_t)(fm1_ms - from) * frame_fps) {
             char name[512];
             snprintf(name, sizeof name, "%s-%05u.ppm", host_out, frame++);
             write_ppm_as(name);
