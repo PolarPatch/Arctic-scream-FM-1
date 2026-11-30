@@ -320,3 +320,9 @@ GR!MM 3.0's SCALE MODE (SCALE page, KNOB 4): MIX as now, one ROOT and SCALE for 
 SCALE (or none): keys, REC, MIDI in, GRID NOTE, SEQ RANDOM / MUTATE, GENERATE, chord steps follow the track's own. Less
 pressing for drones (mostly one key), and it touches the save format (GR!MM keeps the own scale in spare bits of the FM
 patch and the track record, MODE in a spare project bit). Read GR!MM's `scale.c` and commits 8a7f5ea, 32c6aaa first.
+
+### 27. GUOVSAGIS as HOME (noted 2026-11-30, after 2.2.0)
+
+A SYSTEM setting, HOME: WAVES / NORDLYS. NORDLYS: HOME is GUOVSAGIS's strands while you play, the knob row at the bottom
+gone; a knob turned shows its setting over the picture (LEVEL 84, CUTOFF, WARP, MORPH and the value) for 3-5 s, then
+it fades out. WAVES: HOME as now.

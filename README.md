@@ -31,6 +31,17 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
   - **FEEDBACK** wakes it, **BODY** bends it, **DAMP** turns the scream into a growl, and **DRIVE** tears it.
   - New in 1.3: push **FEEDBACK** to its last steps and the howl **overblows**: it leaps up the note's overtones and screams higher. Play from a MIDI keyboard with **aftertouch** and pressing harder does the same: the note feeds back more, screams and climbs, and falls back when you ease off.
   - **BODY** now reaches ~92 ms, for slow pulses at the top of its range; four all-passes in the loop smear the scream like a small reverb.
+- **New in 2.2.0:**
+  - **GUOVSAGIS**, a new screensaver (SYSTEM: SCREEN OFF, `GUOV2`): the four tracks' waves as thin glowing strands on
+    a black screen, each in its own aurora colour, as on an old oscilloscope. After Ruido's scope by Miguel HD.
+  - **CELL** (Luovos boazu, DEPTH past DARK RUB): the first note is the anchor, each note after it wakes one more of
+    its sines. EALLU, a new factory sound, plays it.
+  - **Song mode runs every track free:** a shorter pattern, or one at a faster DIVISION, is never cut off when the song
+    moves on. MODE OFF while a song plays keeps its place.
+  - **Chords stay whole** when the six voices run short, and **saves never pop**: they wait for the effects' tails,
+    or fade the sound out and in around them (`SAVING`).
+  - **Fixed:** a VA sound at a low cutoff no longer carries a DC offset (DRIVE made it crumble); BLUETOOTH ON is kept
+    over a restart; a slow flash chip in a newer unit can no longer hang it. With thanks to GR!MM 3.0.
 - **New in 2.1.9: Wi-Fi!** Play straight to Ableton Note on your phone.
   - **NETWORK** (hold HOME, then HOME four more times): **WIFI** OFF, JOIN (your own network) or **HOTSPOT** (the FM-1
     is the network: no router, on stage, anywhere).
@@ -204,6 +215,8 @@ In the chip's download mode, Windows may ask to format the FM-1 as a disk. Alway
 - **Book of the Dead II** by DigDugDIY: the FX loop inside the feedback that became the LOOP page's BLOOM. An idea only; it is hardware.
 - **[FM-1 Screen Reader](https://github.com/charlesvestal/fm1-reader)** by Charles Vestal: the reader page and its protocol; `firmware/src/announce.c` and `tools/gen_words.py` are [fm1-base](https://github.com/charlesvestal/fm1-base)'s (MPL-2.0).
 - **[BlueWatch](https://github.com/PolarPatch/BlueWatch)** by PolarPatch: the colour palette.
+- **[Ruido](https://github.com/miguelhd/ruido)** by Miguel HD (2.2.0): its scope, ported to integers, is GUOVSAGIS (GPL-3.0).
+- **[GR!MM](https://github.com/GRiMMBIENT/grimm) 3.0** (2.2.0): the flash driver's waits, whole chords, song mode's free tracks and the quiet saves (GPL-3.0).
 - **[Optimist](https://github.com/w0ts/optimist)** by Henri David and **[fm1-base](https://github.com/charlesvestal/fm1-base)** by Charles Vestal (2.1.9): the FM-1's own Wi-Fi, Bluetooth and Ableton Link stacks (GPL-3.0-only / MPL-2.0; Apache-2.0 radio tables), carried unchanged in `firmware/radio/`, and fm1-base's supply setup. MIDI over Wi-Fi is from PolarPatch's FM-1 Again.
 - **Press Start 2P** font by CodeMan38 and **Terminus** font by Dimitar Zhekov (SIL Open Font License 1.1).
 
