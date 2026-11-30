@@ -820,6 +820,10 @@ settings belong to the FM-1, not the project.
   or SKY on; then GUOVSSAHAS too shows the seasons instead of the aurora). Much
   lighter for the FM-1 than GUOVSSAHAS while it plays. When the picture changes (a new season), the old one melts into
   the new over three seconds, cell by cell. The first touch, any knob or button, brings the page back.
+  **GUOVSAGIS** (new in 2.2.0; on the knob `GUOV2`): the four tracks' waves as thin, glowing strands on an empty black
+  screen, each track in its own aurora colour (green, teal, violet, pink), the mix as a pale line through them. Steep
+  parts of a wave burn dimmer, slow parts brighter, as on an old oscilloscope (after Ruido's scope, by Miguel HD). The
+  first touch brings the page back.
 - **MIDI LEARN:** set LEARN, turn a knob on the FM-1, then move one on your controller. Up to 32 links.
 - **SEQ MIDI OUT:** sends the sequencer's and the arpeggiator's notes out over USB, and (new in 2.1) JIEHKKI's own
   notes, each track's on its channel, so another synth, a DAW or a MIDI-to-CV box can follow the piece.
