@@ -824,6 +824,11 @@ settings belong to the FM-1, not the project.
   screen, each track in its own aurora colour (green, teal, violet, pink), the mix as a pale line through them. Steep
   parts of a wave burn dimmer, slow parts brighter, as on an old oscilloscope (after Ruido's scope, by Miguel HD). The
   first touch brings the page back.
+  **BÁRRU** (new in 2.2.1; North Sami for a wave; on the knob `BARRU`): the sound as rows of waves in perspective, as
+  far as the horizon. The row at the front is the sound now; a few times a second it freezes and slides back, smaller,
+  dimmer and bluer the further it goes, so the last few seconds lie there as a landscape. With several tracks
+  sounding, the rows take turns, each in its track's colour (after NYMA's ARCTIC SPRING, by Tentacle). The first
+  touch brings the page back.
 - **MIDI LEARN:** set LEARN, turn a knob on the FM-1, then move one on your controller. Up to 32 links.
 - **SEQ MIDI OUT:** sends the sequencer's and the arpeggiator's notes out over USB, and (new in 2.1) JIEHKKI's own
   notes, each track's on its channel, so another synth, a DAW or a MIDI-to-CV box can follow the piece.
@@ -870,7 +875,12 @@ settings belong to the FM-1, not the project.
   (Mac, Windows, Linux) or FM-1 Mirror + Spyglass (Android) with the FM-1 on USB and the screen appears, big and sharp,
   with the track and its sound's source over it. Nothing is sent until an app asks, and it stops 3 seconds after the
   app goes, so a DAW on the same port never sees it. On a busy screen (the aurora, GOVVA, the moving pictures) the app
-  shows fewer frames than the FM-1 draws; everything still ends up exactly as on the FM-1.
+  shows fewer frames than the FM-1 draws; everything still ends up exactly as on the FM-1. New in 2.2.1: the FM-1's own
+  screen no longer flashes while it is mirrored, and the FM-1 waits a moment for the USB rather than dropping rows, so
+  the app lags less. With [FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror) (1.3.23 or newer), **Big Knobs**
+  turns the FM-1's knobs and sets MASTER from the app (until you move the real MASTER), the app's buttons and keys press
+  the FM-1's as a finger would, and **Key Lights** shows its lit and glowing keys and buttons big. Everything the app
+  holds down is let go when it stops asking.
 - **For app makers:** since 1.5.2 Arctic Scream also answers **PANEL OUT**, an open protocol that tells an app which buttons
   and keys are down and how the knobs turn, so it can draw the FM-1 as you play. It is silent until an app asks. See
   [docs/PANEL_OUT.md](docs/PANEL_OUT.md).

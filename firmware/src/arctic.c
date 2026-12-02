@@ -136,7 +136,29 @@ static void mr_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c);
 #include "announce.c"                           /* (fm1-base's, MPL-2.0: fm1-reader's tools/sync_announce.sh) */
 #define PO_NAME "Arctic Scream " APP_VER        /* (1.5.2) PANEL OUT: the panel, for an app (docs/PANEL_OUT.md) */
 #include "panel_out.c"
+#if !defined ARCTIC_WEB && !defined DINGHY_HOST && !defined FM1_PLATFORM_FILE
+#define MR_PUMP_MS 150u                         /* (2.2.1) the mirror's rows wait for USB room, 150 ms a pass at most,
+                                                 * MIDI in meanwhile (app_idle), rather than dropped and repaired: a busy
+                                                 * screen no longer flashes and lags on FM-1 Live (the FM-1's clock
+                                                 * runs on in its interrupt; a host's would not) */
+#define MR_NOW() fm1_ms
+#define MR_IDLE() app_idle()
+#endif
+#define MR_REMOTE 1                             /* (2.2.1) Big Knobs, the remote panel, Key Lights (mirror.c) */
+static void mr_lights(uint32_t *lb, uint32_t *lk, uint32_t *gb, uint32_t *gk);
 #include "mirror.c"                             /* (2.1.5) SCREEN MIRROR: the screen big in an app (the Big Screen protocol) */
+static uint32_t led_l[4];                       /* (2.2.1) the lights as set: lit buttons, keys; glowing buttons, keys */
+static void led_bit(uint32_t *a, uint32_t id, int on)
+{
+    uint32_t *w = id < 14u ? &a[0] : &a[1], b = 1u << (id < 14u ? id : id - 14u);
+    if (id < 41u) *w = on ? *w | b : *w & ~b;
+}
+static void led_set(uint32_t id, int on) { fm1_led_key(id, on), led_bit(led_l, id, on); }
+static void led_glow(uint32_t id, int on) { fm1_led_glow(id, on), led_bit(led_l + 2, id, on); }
+static void mr_lights(uint32_t *lb, uint32_t *lk, uint32_t *gb, uint32_t *gk)   /* (Key Lights: glowing, not lit) */
+{
+    *lb = led_l[0], *lk = led_l[1], *gb = led_l[2] & ~led_l[0], *gk = led_l[3] & ~led_l[1];
+}
 #ifdef FM1_LIVE_IN
 /* (Arctic Scream VIBE) sound in, on a host that has it (VIBE FM; never on the FM-1): the platform hands over this
  * render's input, n frames, mono, Q15 at the engine's 44.1 kHz (live_take: through whatever the platform does to it
@@ -559,7 +581,7 @@ static uint32_t isqrt32(uint32_t v)             /* floor(sqrt(v)) */
 }
 static int32_t out_gain(void)                   /* MASTER: Q12, the knob's turn^1.5 (fm1_master: its square) */
 {
-    uint32_t k = isqrt32((uint32_t)clamp(fm1_master(), 0, 4092) << 12);   /* (the turn, Q12) */
+    uint32_t k = isqrt32((uint32_t)clamp(mr_master(fm1_master()), 0, 4092) << 12);   /* (the turn, Q12) */
     return (int32_t)(k * isqrt32(k << 12) >> 12);
 }
 static int32_t usb_env;                         /* audio: the USB recording's limiter peak */
@@ -1445,11 +1467,12 @@ static uint32_t fac_at;                         /* RESTORE confirmed: when it wr
 static uint32_t learn_st;                       /* MIDI LEARN: 0 none; 1 TURN A KNOB; 2 MOVE A CC (learn_to: the knob) */
 static uint8_t learn_to[4];                     /* (the page, the knob, the track, x) */
 static uint32_t scr_dark, scr_woke, t_hand;     /* SCREEN OFF: dark; a touch woke it (this pass); the hands' last touch */
-#define NSCR 8
+#define NSCR 9
 #define SCR_AUR 5u                              /* (SCREEN OFF's GUOVSSAHAS, GOVVA) */
 #define SCR_PIC 6u
 #define SCR_NORD 7u                             /* (2.2: GUOVSAGIS, the second northern lights: nordlys.c) */
-static const uint16_t SCR_S[NSCR] = {0, 60, 300, 900, 1800, 120, 60, 60};   /* SCREEN OFF: NEVER, 1, 5, 15, 30 min (s); (2.0)
+#define SCR_PERS 8u                             /* (2.2: BARRU (North Sami: a wave), GUOVSAGIS's waves as rows to the horizon: nordlys.c) */
+static const uint16_t SCR_S[NSCR] = {0, 60, 300, 900, 1800, 120, 60, 60, 60};   /* SCREEN OFF: NEVER, 1, 5, 15, 30 min (s); (2.0)
                                                  * GUOVSSAHAS: the northern lights after 2 min (ui.c ui_aurora); (2.2)
                                                  * GOVVA: the moving picture after 1 min (ui.c ui_govva) */
 static uint32_t scr_aur;                        /* (2.0) the screen "dark" as GUOVSSAHAS: lit, the aurora on it (2.2: 2,
@@ -1757,7 +1780,7 @@ static const char *lfo_dest_name(int32_t d)     /* DESTINATION: its name (a knob
 }
 static const char *const COL_NAME[5] = {"ICE", "AURORA", "VIOLET", "PLASMA", "MONO"};   /* SYSTEM: COLOUR */
 static const char *const SCR_NAME[NSCR] = {"NEVER", "1 MIN", "5 MIN", "15 MIN", "30 MIN", "GUOVSSAHAS",
-                                                 "GOVVA", "GUOVSAGIS"};   /* SCREEN OFF */
+                                                 "GOVVA", "GUOVSAGIS", "BARRU"};   /* SCREEN OFF */
 static const char *const LEARN_NAME[3] = {"OFF", "LEARN", "CLEAR ALL"};   /* SYSTEM 2: MIDI LEARN */
 static char *mch_text(char *s, int32_t v)       /* MIDI CHANNEL: "1-4" .. "13-16", "ALL > SEL", "CH 1 > SEL" .. */
 {
@@ -2228,7 +2251,7 @@ static void set_latch(int32_t on)               /* the selected track's LATCH; O
  * pass is a script's (host mode, the browser), not a hand's: as it is */
 static int32_t enc_take(uint32_t e)             /* an encoder's detents (the screen dark: they only wake it) */
 {
-    int32_t d = fm1_enc_take(e);
+    int32_t d = fm1_enc_take(e) + mr_enc(e);   /* (2.2.1: and Big Knobs') */
     if (d) {
         static const uint8_t PO_ID[7] = {4, 5, 0, 1, 2, 3, 6};   /* (1.5.2) PANEL OUT's knob ids, by ENC_ */
         po_knob(PO_ID[e % 7u], d);
@@ -3075,7 +3098,7 @@ static void mr_redraw(void)                     /* (2.1.5) the mirror: everythin
 #ifdef APP_DRAW_APART
     ui_force_n++;
 #else
-    ui_force = 1;
+    if (!ui_force) ui_force = 2;                /* (2.2.1: 2, the mirror's alone: the panel not cleared, ui.c) */
 #endif
 }
 
@@ -3102,7 +3125,7 @@ static void app_step(void)                      /* one pass of the main loop: on
     td_tick(fm1_ms);                            /* (2.1.4: TIDE) */
     nw_tick();                                  /* (2.1.9: Wi-Fi, Link, Bluetooth) */
     df_tick(fm1_ms);                            /* (2.1.8: DRIFT) */
-    if (fm1_in.notes != prev || fm1_in.buttons) t_touch = t_hand = fm1_ms;   /* (the autosave waits for the hands
+    if ((fm1_in.notes | mr_keys()) != prev || fm1_in.buttons || mr_held()) t_touch = t_hand = fm1_ms;   /* (the autosave waits for the hands
                                              * to rest; SCREEN OFF counts from their last touch) */
 
     if ((d = enc_take(ENC_ALGORITHM)) != 0) {   /* ALGORITHM: the track */
@@ -3132,14 +3155,18 @@ static void app_step(void)                      /* one pass of the main loop: on
     }
 
     b = fm1_input_edges(&rel);                  /* buttons pressed / released since the last call (bit = button id) */
+    {
+        uint32_t r2, b2 = mr_edges(&r2);        /* (2.2.1: the remote panel's, as a finger's) */
+        b |= b2, rel |= r2;
+    }
     if (b | rel) t_touch = t_hand = fm1_ms;
     if (scr_dark && b) scr_woke = 1, b = 0;     /* (the screen dark: a press only wakes it; let go as ever) */
     if (gd_take(b)) b = 0;                      /* (2.2: the guide: a press turns its page) */
-    if ((b & OCT_BOTH) && (fm1_in.buttons & OCT_BOTH) == OCT_BOTH) {   /* OCT- and OCT+ held together: PEAK to 0 */
+    if ((b & OCT_BOTH) && ((fm1_in.buttons | mr_held()) & OCT_BOTH) == OCT_BOTH) {   /* OCT- and OCT+ held together: PEAK to 0 */
         if ((b & OCT_BOTH) != OCT_BOTH) set.oct = oct_before;           /* (the first one's octave step undone) */
         cpu_reset++;
         hd_say("CPU PEAK RESET");         /* (CPU NOW, PEAK: SYSTEM 2) */
-    } else if ((b & (1u << BTN_OCT_DOWN)) && (fm1_in.buttons >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2)
+    } else if ((b & (1u << BTN_OCT_DOWN)) && ((fm1_in.buttons | mr_held()) >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2)
                                              * REC held + OCT-: the selected track's MOTION lanes cleared (REC as
                                              * it was, no pattern cleared) */
         if (rec_hold) rec_hold = 0, rec = rec_was, rec_on = rec;
@@ -3261,7 +3288,7 @@ static void app_step(void)                      /* one pass of the main loop: on
         b_used |= 1u << BTN_FX;
     }
 
-    keys = tch_keys(fm1_in.notes, fm1_ms);      /* bit k: key k (0 = F3 .. 26 = G5); (2.1.4: TOUCH) a key down once
+    keys = tch_keys(fm1_in.notes, fm1_ms) | mr_keys();      /* bit k: key k (0 = F3 .. 26 = G5); (2.1.4: TOUCH) a key down once
                                                  * its velocity is read */
     down = keys & ~prev;
     up = prev & ~keys;
@@ -3400,7 +3427,7 @@ static void app_step(void)                      /* one pass of the main loop: on
             if ((b_down >> BTN_SEL & 1u) && PAGES[page].btn == BTN_SEQ) lock_turn(k, d);
             else knob_turn(page, k, d), learn_knob(page, k), help_knob(page, k);   /* (LEARN: this one's parameter;
                                              * 2.2, HELP: its line) */
-            if ((fm1_in.buttons >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2) REC held: MOTION, this knob's
+            if (((fm1_in.buttons | mr_held()) >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2) REC held: MOTION, this knob's
                                              * move (REC's own press undone, no pattern cleared) */
                 if (!mo_rec && rec_hold) rec_hold = 0, rec = rec_was, rec_on = rec;
                 mo_knob(page, k);
@@ -3478,16 +3505,16 @@ static void app_step(void)                      /* one pass of the main loop: on
             ;
         for (bk = 0; bk < 8u && BK[bk] != k; bk++)
             ;
-        fm1_led_key(KEY_LED(k), lit >> k & 1u);
-        fm1_led_glow(KEY_LED(k), ((wk < 8u || bk < 8u) && (b_down >> BTN_FX & 1u)) || (glo_held && wk == 8u));   /* (2.1.4:
+        led_set(KEY_LED(k), lit >> k & 1u);
+        led_glow(KEY_LED(k), ((wk < 8u || bk < 8u) && (b_down >> BTN_FX & 1u)) || (glo_held && wk == 8u));   /* (2.1.4:
                                              * GLO held, the ONE-SHOTS' keys glow) */
     }
-    fm1_led_key(BTN_OCT_DOWN, set.oct < 0);
-    fm1_led_key(BTN_OCT_UP, set.oct > 0);
+    led_set(BTN_OCT_DOWN, set.oct < 0);
+    led_set(BTN_OCT_UP, set.oct > 0);
     for (k = 0; k < 14u; k++)                   /* the button whose page is open */
-        if (BTN_PAGES >> k & 1u) fm1_led_key(k, PAGES[page].btn == k);
-    fm1_led_key(BTN_PLAY, playing);
-    fm1_led_key(BTN_REC, rec || song_rec);
+        if (BTN_PAGES >> k & 1u) led_set(k, PAGES[page].btn == k);
+    led_set(BTN_PLAY, playing);
+    led_set(BTN_REC, rec || song_rec);
 
     jk_tick(fm1_ms, t_touch - t_hand < 0x80000000u ? t_touch : t_hand);   /* (2.0) JIEHKKI, RUOHCAT */
     pgl_tick(fm1_ms);                           /* (2.0) PRESETS' glide */
@@ -3503,7 +3530,7 @@ static void app_step(void)                      /* one pass of the main loop: on
         lcd_light(1);
     } else if (!scr_dark && set.scr && fm1_ms - t_hand >= SCR_S[set.scr % NSCR] * 1000u) {
         scr_dark = 1;
-        if (set.scr == SCR_NORD) scr_aur = 3;   /* (2.2: NORDLYS, ui.c's ui_nordlys) */
+        if (set.scr == SCR_NORD || set.scr == SCR_PERS) scr_aur = 3;   /* (2.2: NORDLYS, ui.c's ui_nordlys) */
         else if (set.scr == SCR_PIC || set.scr == SCR_AUR) scr_aur = 2;   /* (2.1.6: GUOVSSAHAS the northern lights' card,
                                                  * tundra_aurora, moving, always: ui.c's ui_govva; JAHKI's seasons on
                                                  * GOVVA only) */
@@ -3527,10 +3554,10 @@ static void app_step(void)                      /* one pass of the main loop: on
     speak();                                    /* (1.5) the screen reader: what changed, said */
     ann_tick(fm1_ms);
     if (po_on()) {                              /* (1.5.2) PANEL OUT: the panel as it is now, MASTER 0 .. 127 */
-        uint32_t m = (uint32_t)fm1_master() << 8, r = 0, q;
+        uint32_t m = (uint32_t)mr_master(fm1_master()) << 8, r = 0, q;
         for (q = 1u << 20; q; q >>= 2)          /* (MASTER is squared, Q12: its square root, 0 .. 1023) */
             if (m >= r + q) m -= r + q, r = (r >> 1) + q; else r >>= 1;
-        po_tick(fm1_ms, fm1_in.buttons, fm1_in.notes, set.oct, (uint32_t)(KEY0 + 12 * set.oct), (int32_t)(r >> 3));
+        po_tick(fm1_ms, fm1_in.buttons | mr_held(), fm1_in.notes | mr_keys(), set.oct, (uint32_t)(KEY0 + 12 * set.oct), (int32_t)(r >> 3));
     }
     {                                           /* (1.5) a screen reader's SysEx (F0 7D 53 52), (1.5.2) PANEL OUT's
                                              * (F0 7D 50 4F), before the editor's */
@@ -3575,7 +3602,7 @@ static void app_step(void)                      /* one pass of the main loop: on
         sv_sound((uint32_t)sv_pend, sv_pend_slot, sv_pend_cat, sv_pend_trk);
         sv_pend = -1;
     }
-    mo_tick(fm1_in.buttons >> BTN_REC & 1u);            /* (2.2) MOTION: a move taken, the lanes played */
+    mo_tick((fm1_in.buttons | mr_held()) >> BTN_REC & 1u);            /* (2.2) MOTION: a move taken, the lanes played */
     /* the autosave: the sequencer standing, the hands at rest 2.5 s, at most every 20 s, if anything changed, no voice
      * sounding (a release, a latched note: it waits, the header says so); a failed one: again in 3 s, the header
      * says so */

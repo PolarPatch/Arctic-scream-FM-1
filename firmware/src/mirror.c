@@ -27,7 +27,27 @@
  * The includer supplies, before the #include: mr_wire_send(p, n) (one F0..F7 message; 0 = sent, else not sent at all),
  * mr_redraw() (everything drawn again); it calls mr_frame() with each received SysEx (the bytes between F0 and F7),
  * mr_blit() / mr_fill() wherever pixels go to the panel, mr_tick() from its main loop after the screen is drawn,
- * mr_send() whenever it may (while the screen's DMA runs), mr_name() with the sound's name. */
+ * mr_send() whenever it may (while the screen's DMA runs), mr_name() with the sound's name.
+ *
+ * (2.2.1) Optional, MR_PUMP_MS with MR_NOW() (milliseconds, running on while it waits) and MR_IDLE() (anything the
+ * includer does meanwhile): a row with no room in the ring waits for it, the ring sent meanwhile, at most MR_PUMP_MS
+ * in all between two mr_tick()s (then dropped, as without it). A busy screen is then drawn at the USB's pace and its
+ * rows are rarely dropped, so repairs are rare (after fm1-base's mirror, charlesvestal/fm1-base #93: its idea, none
+ * of its code).
+ *
+ * (2.2.1) Optional, MR_REMOTE: Big Knobs, the remote panel and Key Lights (FM-1 Big Screen 1.3.23 and newer; the
+ * messages as pfkellogg/fm1-mirror's src/knobs.rs describes them, written anew):
+ *   app -> device      F0 7D 46 53 04 e n F7      encoder e (0 SELECT, 1 ALGORITHM, 2 .. 5 KNOB 1 .. 4, 6 PRESETS)
+ *                                                 turned n clicks (7-bit signed: 1 .. 63 clockwise, 127 .. 65 back)
+ *                      F0 7D 46 53 06 lo hi F7    MASTER 0 .. 1023 (7 bits low, then high), until the real knob moves
+ *                      F0 7D 46 53 07 id dn F7    button id (0 .. 13) or key 14 + k (F3 = 14) down (1) or up (0), as a
+ *                                                 finger; all of them up when nobody asks any more
+ *   device -> app      F0 7D 46 53 05 k0 k1 k2 k3 b0 b1 g0 g1 g2 g3 h0 h1 F7
+ *                                                 the lit keys (bit k, 7 a byte) and buttons, then the glowing ones,
+ *                                                 while the screen is asked for: after each hello and when they change
+ * The includer reads them: mr_enc(e) (clicks waiting), mr_held() / mr_keys() (the remote's buttons / keys down),
+ * mr_edges(&released) (its button edges since the last call), mr_master(real) (MASTER, Q12 squared as the real knob's),
+ * and supplies mr_lights(lb, lk, gb, gk) (lit buttons, keys; glowing buttons, keys). */
 #include <stdint.h>
 #ifndef MR_BUF
 #define MR_BUF 8192u                            /* the ring (a power of two) */
@@ -40,6 +60,7 @@
 
 static int mr_wire_send(const uint8_t *p, uint32_t n);
 static void mr_redraw(void);
+static void mr_send(void);
 
 static uint8_t mr_ring[MR_BUF] __attribute__((section(".pool")));
 static uint32_t mr_print_was[240] __attribute__((section(".pool")));   /* a row's paints in the last repair it had,
@@ -58,11 +79,22 @@ static struct {
     uint32_t heard, name_heard, fix_t;          /* the last hellos; the last repair */
     uint32_t w, r;                              /* the ring: each message its length, then its bytes */
     uint32_t band, next;                        /* rows a repair sends whole; where the next band starts */
+    uint32_t waited;                            /* (MR_PUMP_MS) ms waited for room since the last mr_tick */
     uint32_t drop[8], fix[8], touch[8], known[8], still[8];   /* (bit y) rows the viewer lacks; this repair's band; sent since
                                                  * the last repair; mr_print_was is the viewer's; drawn the same
                                                  * at the last two repairs (not moving: in the band first) */
     char name[24];                              /* the name last sent */
-} mr = {.band = 240u};
+#ifdef MR_REMOTE
+    int8_t enc[7];                              /* (MR_REMOTE) clicks waiting, each encoder */
+    uint32_t held, keys, pressed, released;     /* the remote's buttons, keys down; its button edges */
+    int32_t master, master_at;                  /* MASTER as asked (Q12 squared; -1: the knob's), the knob then */
+    uint32_t lit[4], lit_t;                     /* Key Lights last sent (-1s: send), when */
+#endif
+} mr = {.band = 240u
+#ifdef MR_REMOTE
+        , .master = -1
+#endif
+};
 
 #define MR_BIT(a, y) ((a)[(y) >> 5] >> ((y) & 31u) & 1u)
 #define MR_SET(a, y) ((a)[(y) >> 5] |= 1u << ((y) & 31u))
@@ -77,7 +109,19 @@ static int mr_push(uint8_t *m, uint32_t n, uint32_t keep)
 {
     uint32_t i;
     m[n++] = 0xF7;
-    if (mr_room() < n + 1u + keep) return 0;
+    if (mr_room() < n + 1u + keep) {
+#ifdef MR_PUMP_MS
+        uint32_t t0 = MR_NOW(), dt = 0;         /* (room: wait for it, the ring sent meanwhile, within the budget) */
+        while (mr.on && mr_room() < n + 1u + keep && mr.waited + dt < MR_PUMP_MS) {
+            mr_send();
+            MR_IDLE();
+            dt = MR_NOW() - t0;
+        }
+        mr.waited += dt;
+        if (mr_room() < n + 1u + keep)
+#endif
+        return 0;
+    }
     mr_ring[mr.w++ % MR_BUF] = (uint8_t)n;
     for (i = 0; i < n; i++) mr_ring[mr.w++ % MR_BUF] = m[i];
     return 1;
@@ -184,6 +228,28 @@ static int mr_frame(const uint8_t *p, uint32_t n, uint32_t now)
 {
     uint32_t k;
     if (n < 4u || p[0] != 0x7Du || p[1] != 'F' || p[2] != 'S') return 0;
+#ifdef MR_REMOTE
+    if (p[3] >= 4u && p[3] <= 7u && p[3] != 5u) {   /* (Big Knobs, the remote panel: only while it watches) */
+        if (!mr.on) return 1;
+        if (p[3] == 4u && n == 6u && p[4] < 7u) {
+            int32_t c = mr.enc[p[4]] + (p[5] & 64u ? (int32_t)p[5] - 128 : (int32_t)p[5]);
+            mr.enc[p[4]] = (int8_t)(c > 100 ? 100 : c < -100 ? -100 : c);
+        } else if (p[3] == 6u && n == 6u) {
+            uint32_t v = (uint32_t)(p[4] & 127u) | (uint32_t)(p[5] & 7u) << 7;   /* (0 .. 1023) */
+            mr.master = (int32_t)((v * 4u) * (v * 4u) >> 12), mr.master_at = -1;   /* (as the knob's: squared) */
+        } else if (p[3] == 7u && n == 6u && p[4] <= 40u) {
+            uint32_t id = p[4], *h = id < 14u ? &mr.held : &mr.keys, b = 1u << (id < 14u ? id : id - 14u);
+            if (p[5] && !(*h & b)) {
+                *h |= b;
+                if (id < 14u) mr.pressed |= b;
+            } else if (!p[5] && (*h & b)) {
+                *h &= ~b;
+                if (id < 14u) mr.released |= b;
+            }
+        }
+        return 1;
+    }
+#endif
     if (n != 4u || p[3] > 2u) return 1;         /* (not a hello: taken, nothing done) */
     mr.say = 1;                                 /* (the name after every hello) */
     if (p[3] == 2u) {
@@ -196,6 +262,9 @@ static int mr_frame(const uint8_t *p, uint32_t n, uint32_t now)
         for (k = 0; k < 240u; k++) mr_nlast[k] = 0;
         mr.w = mr.r = 0, mr.fix_t = now - MR_AGAIN_MS;
     }
+#ifdef MR_REMOTE
+    mr.lit[0] = 0xFFFFFFFFu;                    /* (Key Lights again after every hello) */
+#endif
     mr.on = 1, mr.heard = now;
     return 1;
 }
@@ -248,9 +317,35 @@ static void mr_tick(uint32_t now)
     if (!mr.on) return;
     if (now - mr.heard >= MR_GONE_MS) {         /* (nobody asking: gone, the ring emptied) */
         mr.on = 0, mr.w = mr.r = 0;
+#ifdef MR_REMOTE
+        mr.released |= mr.held, mr.held = mr.keys = 0;   /* (its buttons and keys let go; MASTER the knob's again) */
+        mr.master = -1;
+        for (k = 0; k < 7u; k++) mr.enc[k] = 0;
+#endif
         return;
     }
+#ifdef MR_REMOTE
+    if (now - mr.lit_t >= 40u) {                /* (Key Lights: when they change, 25 a second at most) */
+        uint32_t l[4], i;
+        uint8_t m[18];
+        mr_lights(&l[0], &l[1], &l[2], &l[3]);
+        if (l[0] != mr.lit[0] || l[1] != mr.lit[1] || l[2] != mr.lit[2] || l[3] != mr.lit[3]) {
+            m[0] = 0xF0, m[1] = 0x7D, m[2] = 'F', m[3] = 'S', m[4] = 5;
+            for (i = 0; i < 2u; i++) {          /* (lit, then glowing: keys in 4 bytes, buttons in 2) */
+                uint32_t kk = l[1u + 2u * i], bb = l[2u * i], o = 5u + 6u * i;
+                m[o] = (uint8_t)(kk & 127u), m[o + 1u] = (uint8_t)(kk >> 7 & 127u), m[o + 2u] = (uint8_t)(kk >> 14 & 127u);
+                m[o + 3u] = (uint8_t)(kk >> 21 & 127u), m[o + 4u] = (uint8_t)(bb & 127u), m[o + 5u] = (uint8_t)(bb >> 7 & 127u);
+            }
+            m[17] = 0xF7;
+            if (!mr_wire_send(m, 18u)) {
+                for (i = 0; i < 4u; i++) mr.lit[i] = l[i];
+                mr.lit_t = now;
+            }
+        }
+    }
+#endif
     mr_send();
+    mr.waited = 0;                              /* (MR_PUMP_MS: the next pass's budget) */
     if (mr.repair) return;
     for (k = 0; k < 8u; k++) any |= mr.drop[k];
     mr.hold = any && now - mr.fix_t >= MR_AGAIN_MS;
@@ -266,6 +361,33 @@ static void mr_tick(uint32_t now)
         mr_redraw();
     }
 }
+
+#ifdef MR_REMOTE
+static int32_t mr_enc(uint32_t e)               /* the remote's clicks of encoder e, taken */
+{
+    int32_t d = mr.enc[e % 7u];
+    mr.enc[e % 7u] = 0;
+    return d;
+}
+static uint32_t mr_held(void) { return mr.held; }
+static uint32_t mr_keys(void) { return mr.keys; }
+static uint32_t mr_edges(uint32_t *released)
+{
+    uint32_t p = mr.pressed;
+    *released = mr.released, mr.pressed = mr.released = 0;
+    return p;
+}
+static int32_t mr_master(int32_t real)          /* MASTER: as asked, until the real knob moves (~3 %) */
+{
+    if (mr.master < 0) return real;
+    if (mr.master_at < 0) mr.master_at = real;
+    if (real - mr.master_at > 120 || mr.master_at - real > 120) {
+        mr.master = -1;
+        return real;
+    }
+    return mr.master;
+}
+#endif
 
 /* the sound playing, ASCII (every ~100 ms is plenty): sent after a hello, and when it changes */
 static void mr_name(const char *s, uint32_t now)

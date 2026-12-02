@@ -110,6 +110,31 @@ static uint8_t nl_tmn[NL_NS][NL_TL], nl_tmx[NL_NS][NL_TL];   /* each tile's rows
 static int32_t nl_vp[4], nl_bp, nl_solo, nl_str = 8192, nl_sig[48];   /* presence (Q12); the stride (frames a
                                                  * column, Q12); the last frame's 12 points of each track */
 static uint32_t nl_sigok, nl_zoom = 1, nl_th, nl_ok;
+/* (2.2) BARRU (North Sami: a wave; SCREEN OFF after GUOVSAGIS) the rows in perspective: after NYMA's ARCTIC SPRING (Tentacle, github.com/Tentacletunes/nyma scenes.c
+ * sc_waves, GPL-3.0): 14 wave rows in perspective, from the horizon (far, low, dim, blue) to the front (near, tall,
+ * bright, the track's colour); here each row is a real wave: the newest at the front, live, then frozen and sliding
+ * back to the horizon as the next comes, the tracks taking turns (the sounding ones). Drawn by the same strands,
+ * bloom and tone map (nl_py's points, nl_pwq, nl_pc in place of nl_sy, nl_wq, NL_COL; a row's y worked out from its
+ * 61 points where it is read, not kept: 6.7 KB of RAM) */
+#define NL_PK 61u                               /* a row's points (every 4th column) */
+#define NL_PSTEP 260u                           /* ms a row: the front one frozen and sent back */
+static uint32_t nl_persp;
+static int32_t nl_pb[NL_NS], nl_pa[NL_NS];     /* the rows as drawn: each one's base (y, Q6) and height (Q12) */
+static uint16_t nl_pwq[NL_NS];
+static uint8_t nl_pc[NL_NS][3];
+static int16_t nl_ph[NL_NS + 1u][NL_PK];        /* the rows' waves (dy from the middle, Q6), [0] the front (live) */
+static uint8_t nl_pt[NL_NS + 1u];               /* .. whose (a track) */
+static uint16_t nl_pl[NL_NS + 1u];              /* .. its light then (Q8) */
+static uint32_t nl_pms, nl_pturn;
+#define NL_DWQ(s) (nl_persp ? nl_pwq[s] : nl_wq[s])
+#define NL_CC(s, c) (nl_persp ? nl_pc[s][c] : NL_COL[s][c])
+static inline int32_t nl_py(uint32_t s, uint32_t x)   /* row s's y at column x (Q6), from its 61 points */
+{
+    uint32_t q = x >> 2, r = x & 3u;
+    int32_t a = nl_ph[s][q], b = nl_ph[s][q + 1u < NL_PK ? q + 1u : q], d = a + ((b - a) * (int32_t)r >> 2);
+    return clamp(nl_pb[s] + (d * nl_pa[s] >> 12), -23040, 30720);
+}
+#define NL_DY(s, x) (nl_persp ? nl_py(s, x) : (int32_t)nl_sy[s][x])
 
 static int32_t nl_expneg(int32_t x)             /* e^-x, x Q8: Q12 */
 {
@@ -193,12 +218,51 @@ static void nl_init(void)
  * in it), dy / (1 + dy^2) (Q15) */
 static void nl_seg(uint32_t s, uint32_t x, int32_t *top, int32_t *bot, uint32_t *dw, int32_t *dyi)
 {
-    int32_t a = nl_sy[s][x], b = nl_sy[s][x + 1u], lo = a < b ? a : b, hi = a < b ? b : a, d = b - a, ad = d < 0 ? -d : d, inv;
+    int32_t a = NL_DY(s, x), b = NL_DY(s, x + 1u), lo = a < b ? a : b, hi = a < b ? b : a, d = b - a, ad = d < 0 ? -d : d, inv;
     inv = (ad >> 4) < 256 ? NL_DW[ad >> 4] : 10947 * 64 / ad;   /* (1 / sqrt(1 + 0.14 dy^2), Q12) */
-    *dw = (uint32_t)((2376 + (1720 * inv >> 12)) * (int32_t)nl_wq[s] >> 12);   /* ((0.58 + 0.42 inv) x its light) */
+    *dw = (uint32_t)((2376 + (1720 * inv >> 12)) * (int32_t)NL_DWQ(s) >> 12);   /* ((0.58 + 0.42 inv) x its light) */
     *top = (lo >> 6) - 3, *bot = (hi >> 6) + 4;
     if (ad > 16384) d = d < 0 ? -16384 : 16384;
     *dyi = clamp(d * 32768 / ((4096 + d * d) >> 6), -16384, 16384);
+}
+
+static void nl_pbuild(uint32_t dt)              /* PERSPECTIVE: the rows from the tracks' fast strands */
+{
+    static const uint8_t FAR[3] = {40, 70, 190};    /* (the horizon's colour: a deep blue) */
+    uint32_t i, k, t, n = 0, ord[4];
+    int32_t f, HZ = 70 * 64, YB = 214 * 64;
+    for (t = 0; t < 4u; t++) if (nl_wq[t * 3u + 2u]) ord[n++] = t;
+    nl_pms += dt;
+    if (nl_pms >= NL_PSTEP) {                   /* the front row frozen, sent back; a new front row, the next track's */
+        nl_pms -= NL_PSTEP;
+        if (nl_pms > NL_PSTEP) nl_pms = 0;
+        for (i = NL_NS; i > 0u; i--) {
+            for (k = 0; k < NL_PK; k++) nl_ph[i][k] = nl_ph[i - 1u][k];
+            nl_pt[i] = nl_pt[i - 1u], nl_pl[i] = nl_pl[i - 1u];
+        }
+        nl_pturn++;
+    }
+    if (n) {                                    /* the front: live */
+        t = ord[nl_pturn % n];
+        for (k = 0; k < NL_PK; k++) nl_ph[0][k] = (int16_t)(nl_sy[t * 3u + 2u][k * 4u] - NL_MID);
+        nl_pt[0] = (uint8_t)t, nl_pl[0] = nl_wq[t * 3u + 2u];
+    } else {
+        for (k = 0; k < NL_PK; k++) nl_ph[0][k] = (int16_t)(nl_ph[0][k] * 7 / 8);
+        nl_pl[0] = (uint16_t)(nl_pl[0] * 7u / 8u);
+    }
+    f = (int32_t)(nl_pms * 4096u / NL_PSTEP);   /* (how far this row has slid back, Q12) */
+    for (i = 0; i < NL_NS; i++) {               /* row i: z 1 at the front .. 0 at the horizon */
+        int32_t z = 4096 - ((int32_t)i * 4096 + f) / (int32_t)NL_NS, z2 = z * z >> 12, base, amp, lit, fade;
+        const uint8_t *tc = NL_COL[nl_pt[i] * 3u];
+        if (z < 0) z = 0;
+        base = HZ + ((YB - HZ) * z2 >> 12);
+        amp = 160 + 700 * z / 4096;             /* (Q12 of the wave: ~0.04 far .. ~0.21 near: low rows, as NYMA's) */
+        fade = z < 512 ? z * 8 : 4096;          /* (born out of the horizon) */
+        lit = (int32_t)nl_pl[i] * (1100 + 2996 * z / 4096) >> 12;
+        nl_pwq[i] = (uint16_t)(lit * fade >> 12);
+        for (k = 0; k < 3u; k++) nl_pc[i][k] = (uint8_t)(FAR[k] + ((tc[k] - FAR[k]) * z2 >> 12));
+        nl_pb[i] = base, nl_pa[i] = amp;
+    }
 }
 
 static void nl_frame(uint32_t dt, int snap)     /* the strands, their tiles, the bloom: this frame's */
@@ -365,14 +429,15 @@ static void nl_frame(uint32_t dt, int snap)     /* the strands, their tiles, the
         nl_wq[13] = nl_q8(1884 * nl_bp >> 12);
     }
 
+    if (nl_persp) nl_pbuild(dt);
     for (i = 0; i < (int32_t)(3u * NL_BW * NL_BW); i++) BL[i] = 0;   /* the tiles; the light into the bloom */
     for (s = 0; s < NL_NS; s++) {
         uint32_t cq[3];
-        for (c = 0; c < 3u; c++) cq[c] = NL_COL[s][c] + (NL_COL[s][c] >> 7u);
+        for (c = 0; c < 3u; c++) cq[c] = NL_CC(s, c) + (NL_CC(s, c) >> 7u);
         for (k = 0; k < NL_TL; k++) nl_tmn[s][k] = 255u, nl_tmx[s][k] = 0;
-        if (!nl_wq[s]) continue;
+        if (!NL_DWQ(s)) continue;
         for (x = 0; x < NL_W; x++) {
-            int32_t top, bot, dyi, ya = nl_sy[s][x], yb = nl_sy[s][x + 1u], lo = ya < yb ? ya : yb, hi = ya < yb ? yb : ya, b0, b1, d;
+            int32_t top, bot, dyi, ya = NL_DY(s, x), yb = NL_DY(s, x + 1u), lo = ya < yb ? ya : yb, hi = ya < yb ? yb : ya, b0, b1, d;
             uint32_t dw, e, n, by;
             nl_seg(s, x, &top, &bot, &dw, &dyi);
             if (bot > 0 && top < 240) {
@@ -430,8 +495,8 @@ static void nl_raster(uint32_t y0)              /* the strip's light: each stran
     for (i = 0; i < 3u * NL_W * NL_R; i++) L[i] = 0;
     for (s = 0; s < NL_NS; s++) {
         uint32_t cq[3];
-        if (!nl_wq[s]) continue;
-        for (c = 0; c < 3u; c++) cq[c] = NL_COL[s][c] + (NL_COL[s][c] >> 7u);
+        if (!NL_DWQ(s)) continue;
+        for (c = 0; c < 3u; c++) cq[c] = NL_CC(s, c) + (NL_CC(s, c) >> 7u);
         for (k = 0; k < NL_TL; k++) {
             if ((int32_t)nl_tmx[s][k] < (int32_t)y0 || (int32_t)nl_tmn[s][k] >= y1) continue;
             for (x = k * 8u; x < k * 8u + 8u; x++) {
@@ -441,7 +506,7 @@ static void nl_raster(uint32_t y0)              /* the strip's light: each stran
                 if (top < 0) top = 0;
                 if (bot > 240) bot = 240;
                 if (bot <= (int32_t)y0 || top >= y1 || !dw) continue;
-                ya = nl_sy[s][x], yb = nl_sy[s][x + 1u], dq = yb - ya, sum = ya + yb;
+                ya = NL_DY(s, x), yb = NL_DY(s, x + 1u), dq = yb - ya, sum = ya + yb;
                 for (py = top < (int32_t)y0 ? (int32_t)y0 : top; py < (bot < y1 ? bot : y1); py++) {
                     int32_t vy = (py << 7) - sum, st = clamp(vy * dyi >> 7, -16384, 16384), ey = vy - ((dq * st + 8192) >> 14), s7, d2;
                     uint32_t add;
@@ -516,6 +581,10 @@ static void ui_nordlys(uint32_t now)
     if (dt < NL_MS) return;
     t_last = now;
     if (!nl_ok) nl_init();
+    nl_persp = set.scr == SCR_PERS;             /* (BARRU: the rows to the horizon) */
+#ifdef DINGHY_HOST
+    if (getenv("ARCTIC_NL_PERSP")) nl_persp = 1;   /* (host: BARRU's films) */
+#endif
     ui_force = 0;
     lcd_sync();                                 /* (the last strip's blit may still read cv_px) */
     nl_frame(dt > 80u ? 80u : dt < 2u ? 2u : dt, snap);

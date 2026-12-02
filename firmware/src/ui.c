@@ -21,7 +21,9 @@
 #define UI_M0 RGB(0x45, 0x60, 0x6e)             /* mid */
 #define UI_L0 RGB(0x7f, 0xa8, 0xb8)             /* light */
 #define UI_W RGB(0xea, 0xf6, 0xfa)              /* white */
-static uint32_t ui_force;                       /* (2.0: everything drawn again: back from GUOVSSAHAS) */
+static uint32_t ui_force;                       /* (2.0: everything drawn again: back from GUOVSSAHAS; 2.2.1: 2, only
+                                                 * for the screen mirror: what clears the screen goes to it alone, the
+                                                 * panel keeps its pixels, so it does not flash) */
 static uint16_t ui_d = UI_D0, ui_m = UI_M0, ui_l = UI_L0;   /* dark, mid, light as the page is drawn: tinted on ENV,
                                                  * LFO, EDIT and SEQ (ui_tint) */
 #define UI_D ui_d
@@ -372,6 +374,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         else if (v == SCR_AUR) S->fill = 8, put_s(S->val, "GUOVS");   /* (2.0: the northern lights) */
         else if (v == SCR_PIC) S->fill = 8, put_s(S->val, "GOVVA");   /* (2.2: the moving picture) */
         else if (v == SCR_NORD) S->fill = 8, put_s(S->val, "GUOV2");   /* (2.2: GUOVSAGIS, nordlys.c) */
+        else if (v == SCR_PERS) S->fill = 8, put_s(S->val, "BARRU");   /* (2.2: BARRU, nordlys.c) */
         else if (v) S->fill = (uint8_t)(2 * v), put_s(put_u(S->val, SCR_S[clamp(v, 0, NSCR - 1)] / 60u), "M");
         else S->fill = 8, put_s(S->val, "NVR");
         return;
@@ -2738,9 +2741,11 @@ static void ui_update(int32_t oct)
         return;
     }
     if (all) {
-        if (shown_page == 0xFFFFFFFFu || cv_mono != shown_mono || ui_force)   /* (after the boot screen: all of it cleared once;
-                                                 * MONO on or off: again) */
+        if (shown_page == 0xFFFFFFFFu || cv_mono != shown_mono || ui_force == 1u)   /* (after the boot screen: all of it
+                                                 * cleared once; MONO on or off: again) */
             lcd_fill(0, 0, 240, 240, cv_mono ? C_BLACK : UI_K);
+        else if (ui_force)                      /* (2.2.1: the mirror's: cleared there only, as before; not the panel) */
+            mr_fill(0, 0, 240, 240, cv_mono ? C_BLACK : UI_K);
         shown_page = page, shown_acc = ui_acc, shown_mono = cv_mono, ui_force = 0;
         for (k = 0; k < 4u; k++) ui_slab_shown[k].lab[0] = '\x01';
         pic_key = ~ui_pic_key();
@@ -2842,9 +2847,13 @@ static void ui_govva(uint32_t now)
     static uint32_t t_last, shown;
     uint32_t id = set.scr == SCR_AUR ? pic_named("tundra_aurora") : yr_on() ? yr_pic() : pic_of_track(sel);
     if (now - t_last < UI_GOVVA_MS) return;
-    if (now - t_last > 1000u || ui_force)       /* (its first frame, or everything asked for again (2.1.5: a screen
-                                                 * mirror's): the screen black once, the picture at once) */
-        ui_region(0, 0, 240, 240, UI_K, 0), shown = 0, gv_f = 16, ui_force = 0;
+    if (now - t_last > 1000u || ui_force) {     /* (its first frame, or everything asked for again (2.1.5: a screen
+                                                 * mirror's): the screen black once, the picture at once; 2.2.1: the
+                                                 * mirror's black to it alone, the panel not blinking) */
+        if (ui_force == 2u && now - t_last <= 1000u) mr_fill(0, 0, 240, 240, UI_K);
+        else ui_region(0, 0, 240, 240, UI_K, 0);
+        shown = 0, gv_f = 16, ui_force = 0;
+    }
     else if (shown != id + 1u) gv_old = shown - 1u, gv_t0 = now, gv_f = 0;   /* (2.2: another: it melts in) */
     if (gv_f < 16u) gv_f = (now - gv_t0) * 16u / GV_MELT_MS, gv_f = gv_f > 16u ? 16u : gv_f;
     t_last = now, shown = id + 1u;

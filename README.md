@@ -31,6 +31,17 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
   - **FEEDBACK** wakes it, **BODY** bends it, **DAMP** turns the scream into a growl, and **DRIVE** tears it.
   - New in 1.3: push **FEEDBACK** to its last steps and the howl **overblows**: it leaps up the note's overtones and screams higher. Play from a MIDI keyboard with **aftertouch** and pressing harder does the same: the note feeds back more, screams and climbs, and falls back when you ease off.
   - **BODY** now reaches ~92 ms, for slow pulses at the top of its range; four all-passes in the loop smear the scream like a small reverb.
+- **New in 2.2.1:**
+  - **BÁRRU**, a new screensaver (SYSTEM: SCREEN OFF, `BARRU`; North Sami for a wave): the sound as rows of waves
+    in perspective. The newest row at the front is live, then it freezes and slides back to the horizon, turning
+    from the track's colour to deep blue, so the last few seconds of sound lie there as a landscape. After NYMA's
+    ARCTIC SPRING by Tentacle.
+  - **Newer FM-1s' screens:** Arctic Scream now sets up the display with M-VAVE's own values, so the newer FM-1s
+    (the logo under the screen, most with the UC25HQ80 flash) no longer show washed-out colours or no reds. The first
+    FM-1s look as before. Found by Jake Handy (h1), written up in Dinghy.
+  - **The screen, big:** no more flashing on the FM-1 and less lag in the app while the screen is mirrored. And
+    [FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror)'s **Big Knobs** and **Key Lights** work: turn the
+    knobs, set MASTER and press the buttons and keys from the app, and see the FM-1's lit keys and buttons big.
 - **New in 2.2.0:**
   - **GUOVSAGIS**, a new screensaver (SYSTEM: SCREEN OFF, `GUOV2`): the four tracks' waves as thin glowing strands on
     a black screen, each in its own aurora colour, as on an old oscilloscope. After Ruido's scope by Miguel HD.
