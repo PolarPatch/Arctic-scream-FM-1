@@ -39,6 +39,8 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
   - **Newer FM-1s' screens:** Arctic Scream now sets up the display with M-VAVE's own values, so the newer FM-1s
     (the logo under the screen, most with the UC25HQ80 flash) no longer show washed-out colours or no reds. The first
     FM-1s look as before. Found by Jake Handy (h1), written up in Dinghy.
+  - **m-flasher finds it:** the FM-1 now shows on USB as **Arctic Scream FM-1**, so m-flasher and other tools
+    that look for an FM-1 by name find it and can switch it to download mode.
   - **The screen, big:** no more flashing on the FM-1 and less lag in the app while the screen is mirrored. And
     [FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror)'s **Big Knobs** and **Key Lights** work: turn the
     knobs, set MASTER and press the buttons and keys from the app, and see the FM-1's lit keys and buttons big.
@@ -208,6 +210,10 @@ Every release is built and signed on GitHub from the tagged source (the FM-1 Fir
 It installs over the FM-1's own firmware or any other FM-1 firmware. Don't unplug the FM-1 while it writes. If anything goes wrong, the **Rescue** page on the [FM-1 Firmware Hub](https://thefirmwarehub.com/) brings a stuck FM-1 back, and M-VAVE's own updater puts the original firmware back.
 
 **A newer FM-1 with Arctic Scream 1.5 or older on it** (saves gone after power-off, `SAVE ERROR`, every update refused): the FM-1 is fine, the old version only knows the first flash chip. Don't install again and again. Put 1.5.1 on through the chip's USB download mode instead, with [m-flasher](https://github.com/jvitkauskas/m-flasher/releases) or the steps on the Firmware Hub's [Rescue page](https://thefirmwarehub.com/tools/rescue/#chip). From 1.5.1 on, updates install the normal way.
+
+**m-flasher can't find an FM-1 with Arctic Scream on it** (before 2.2.1): its port is named "Arctic Scream", not
+"FM-1". Choose that MIDI port in m-flasher by hand. If the FM-1 doesn't answer at all, switch it on while holding
+**OCT−**: it starts in rescue mode and takes the download-mode request from there.
 
 In the chip's download mode, Windows may ask to format the FM-1 as a disk. Always click **Cancel**: never format it.
 
