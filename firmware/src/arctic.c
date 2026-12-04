@@ -2906,11 +2906,12 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
 /* (2.2.1, after FM1 Dark's PLAY, which plays at once) PLAY on the tracks as at power-on (one sound four times, none
  * named: ICE WRAITH, or a project saved by an older version) with nothing to sequence (no song, the patterns empty,
  * CLOCK INT): DEEP's four drones, one a track, SARVVIS, GODDI, LUOVOS, EALLU on T1 .. T4, each holding a note of its
- * own (a root, its fifth, the octave, the fifth over it): four drones at once, each its own track to turn on its own.
+ * own (A and E, nothing under 55 Hz): four drones at once, each its own track to turn on its own.
  * PLAY again lets them go; with the four as PLAY put them, PLAY holds them again. The LED lit while they sound.
  * (Two first tries, four other sounds and JIEHKKI's piece, then one track's DEMO, were too heavy or too thin) */
 static const char *const PL_SND[NT] = {"SARVVIS", "GODDI", "LUOVOS", "EALLU"};
-static const uint8_t PL_NOTE[NT] = {45, 52, 57, 64};   /* (A2, E3, A3, E4 on the keys: the sounds play under them) */
+static const uint8_t PL_NOTE[NT] = {57, 64, 69, 52};   /* (A3, E4, A4, E3 on the keys: heard at 55, 82, 220,
+                                                 * 165 Hz; an octave lower, SARVVIS's sub fell to 27 Hz: a rattle) */
 #define PL_ID 220u                              /* the drones' origin (lat_id): PL_ID + t */
 static uint8_t pl_held;                         /* (the four drones PLAY holds) */
 static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, or 0 */
