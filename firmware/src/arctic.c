@@ -2263,6 +2263,7 @@ static void set_source(int32_t e)               /* the selected track's source: 
                                                  * attack); each source keeps its own settings */
 {
     e = clamp(e, 0, NENG - 1);
+    if (e == ENG_WHEEL) e += e > trk[sel].eng ? 1 : -1;   /* (2.2.1: WHEEL gone: passed over) */
     if (e == trk[sel].eng)
         return;
     trk[sel].eng = e;

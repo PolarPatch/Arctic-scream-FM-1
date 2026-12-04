@@ -1114,35 +1114,6 @@ static void pic_voice(void)
         if (at[k] >= 0 && at[k] < 55) ui_rect(PX0 + at[k] * 4, y[at[k]] - 3, 5, 5, UI_KC[k]);
 }
 
-/* WHEEL: the nine drawbars as standing ribbons of light, as tall as they are pulled out, swaying (DRIVE: wilder), the
- * PERC bar's tip flashing, CLICK sparks over the tips; the subs in amber, the fundamentals' in their blue, the rest teal */
-static void pic_wheel(void)
-{
-    static const uint8_t KIND[9] = {2, 2, 0, 1, 1, 1, 1, 1, 1};   /* (16', 5 1/3': subs; 8': the fundamental) */
-    const volatile int32_t *p = trk[sel].p[ENG_WHEEL];
-    uint32_t reg = (uint32_t)clamp(p[0], 0, 15), perc = (uint32_t)clamp(p[1], 0, 6), k;
-    int32_t pk = perc ? (int32_t)(3u + ((perc - 1u) & 1u)) : -1, ck = clamp(p[2], 0, 127), dv = clamp(p[3], 0, 127), i;
-    ui_caption(N_DRW_REG[reg], perc ? N_DRW_PERC[perc] : "PERC OFF");
-    for (k = 0; k < 9u; k++) {
-        int32_t lv = DRW_REG[reg][k] - '0', h, n, x[24], x0 = PX0 + 12 + (int32_t)k * 24;
-        uint16_t c = KIND[k] == 2u ? BW_AMBER : KIND[k] == 0u ? UI_KC[0] : UI_KC[1];
-        if (perc && k == 8u) lv = 0;            /* (PERC on: the 1' bar is off) */
-        h = 6 + lv * 11, n = h / 4 + 1;
-        for (i = 0; i < n && i < 24; i++) {
-            int32_t sw = 1 + (n - i) * (3 + dv / 32) / n;
-            x[i] = x0 + hw_wave(((uint32_t)(i * 9 + (int32_t)k * 41) + hw_ph * (2u + (uint32_t)dv / 48u)) & 255u) * sw / 64;
-        }
-        for (i = 0; i < n && i < 24; i++) x[i] -= 2;   /* (a beam: two ribbons side by side) */
-        ui_glow_v(144 - h, 4, x, (uint32_t)(n < 24 ? n : 24), lv ? ui_mix(UI_K, c, 9, 16) : ui_mix(UI_K, c, 3, 16));
-        for (i = 0; i < n && i < 24; i++) x[i] += 3;
-        ui_glow_v(144 - h, 4, x, (uint32_t)(n < 24 ? n : 24), lv ? c : ui_mix(UI_K, c, 4, 16));
-        if ((int32_t)k == pk)                   /* (PERC: a struck tip, fading and struck again) */
-            ui_rect(x[0] - 2, 142 - h, 5, 5, ui_mix(UI_K, ui_acc, 16u - (hw_ph & 15u), 16u));
-        else ui_rect(x[0] - 1, 143 - h, 3, 3, lv ? UI_W : UI_D0);
-        if (lv && ck && ((hw_ph + k * 5u) % (1u + 12u - (uint32_t)ck / 12u)) == 0u)   /* (CLICK: a spark) */
-            ui_rect(x[0] - 1 + (int32_t)(hw_ph % 5u) - 2, 136 - h - (int32_t)(hw_ph % 7u), 2, 2, UI_W);
-    }
-}
 
 /* PHYS: the model's body, ringing: a string swinging in its modes (STRUCTURE adds the higher ones), struck and dying
  * away as DAMP lets it, or held swinging by BOW; a bar on its two cords bending; a drum head's rings running out
@@ -1537,7 +1508,8 @@ static void pic_source(void)                    /* the nine sources, the track's
     int32_t i, e = (int32_t)sel_eng();
     ui_caption("SOURCE", 0);
     for (i = 0; i < (int32_t)NENG; i++) {
-        int32_t y = 43 + i * 11;                /* (2.1.6: eleven of them, 11 px apart) */
+        int32_t y = 43 + (i - (i > ENG_WHEEL)) * 11;   /* (2.1.6: eleven of them, 11 px apart; 2.2.1: ten, WHEEL gone) */
+        if (i == ENG_WHEEL) continue;
         if (i == e) ui_rect(PX0, y - 2, 108, 11, UI_D);
         ui_text(PX0 + 4, y, i == e ? ">" : " ", 1, ui_acc);
         ui_text(PX0 + 16, y, ENGINES[i]->name, 1, i == e ? ui_acc : UI_M);
@@ -2497,7 +2469,6 @@ static void ui_pic_draw0(void)
         case ENG_FM: pic_fm(); return;
         case ENG_SAMPLE: pic_sample(); return;
         case ENG_VOICE: pic_voice(); return;
-        case ENG_WHEEL: pic_wheel(); return;
         case ENG_PHYS: pic_phys(); return;
         case ENG_HOWL: pic_howl(); return;
         case ENG_BIEGGA: pic_biegga(); return;

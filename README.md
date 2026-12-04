@@ -76,6 +76,7 @@ The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.git
   - **HOME's four knobs, after FM1 Dark's:** BORGA (the sound drifting by itself), CUTOFF, WARP and the new DISTANCE,
     which pushes the track back into the room: less direct sound, more SPACE and DELAY, a darker top. VOLUME is MIXER
     1's LEVEL; MORPH moved to EDIT's SOURCE page.
+  - **WHEEL gone:** the drawbar organ had no factory sound left. A track or sound saved on it plays VA.
   - **A drone machine through and through:** 15 factory sounds of the plucked, struck and played kind are gone
     (SNOW VEIL, LICHEN, SNOWDRIFT, ARCTIC HUM, ICE BELL, CRYSTAL HARP, the strings and brass but SVALBARD CELLO,
     SIGNAL FLARE, and the voices but AURORA CHOIR). 28 are left, each one a sound that holds; their pictures went with

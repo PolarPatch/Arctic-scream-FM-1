@@ -399,7 +399,7 @@ static uint8_t snd_latch_off;                   /* SYSTEM 3's LATCH ALWAYS OFF: 
                                                  * LATCH OFF (arctic.c's sys_sync) */
 static void snd_apply(const uint8_t *r, uint32_t t)   /* a sound record into track t (a new source: its notes go over) */
 {
-    uint32_t k, e = r[3] < NENG ? r[3] : 0u, la;
+    uint32_t k, e = eng_ok(r[3]), la;
     for (k = 0; k < 4u; k++) {                  /* (within the knobs' ranges: a sound the editor wrote, a
                                                  * broken one, can't put a value past them, nor a filter out of control) */
         trk[t].p[e][k] = clamp(r[4 + k], 0, ENGINES[e]->max[k]);
@@ -515,7 +515,8 @@ static const uint8_t *uk_track(const uint8_t *q0, uint32_t t, int isr, uint32_t 
     for (k = 0; k < 28u; k++) trk[t].hw_x[k / 7u] |= (int32_t)(q[1 + k] >> 7) << (k % 7u), q[1 + k] &= 127u;
     for (e = 0; e < PK_ENG; e++)                /* (every value loaded within its knob's range: a broken save
                                                  * can't put one past it) */
-        for (k = 0; k < 4u; k++) trk[t].p[e][k] = clamp(q[1 + e * 4u + k], 0, ENGINES[e]->max[k]);
+        for (k = 0; k < 4u; k++) trk[t].p[e][k] = clamp(q[1 + e * 4u + k], 0, e == ENG_WHEEL ? 127 : ENGINES[e]->max[k]);   /* (2.2.1:
+                                                 * WHEEL's kept as saved, its engine gone) */
     for (k = 0; k < 4u; k++) trk[t].p[ENG_HOWL][k] = clamp(q[52 + k], 0, ENGINES[ENG_HOWL]->max[k]);
     for (k = 0; k < 4u; k++) trk[t].env[k] = clamp(q[33 + k], 0, 127);
     if (trk[t].latch && !(q[37] & 1u)) {               /* (LATCH ON -> OFF: its latched notes released; at the bar, now) */
@@ -536,8 +537,8 @@ static const uint8_t *uk_track(const uint8_t *q0, uint32_t t, int isr, uint32_t 
     trk[t].arp_oct = clamp(q[46] & 7u, 1, 4), trk[t].arp_gate = clamp(q[47], 10, 100);
     trk[t].arp = (int32_t)(q[44] >> 7 & 1u);    /* (on or off: arp.c's arp_watch starts it empty) */
     lfo_uk(q + 48, t);
-    if (trk[t].eng != (int32_t)q[0] && q[0] < NENG) {
-        trk[t].eng = q[0];
+    if (trk[t].eng != (int32_t)eng_ok(q[0])) {
+        trk[t].eng = (int32_t)eng_ok(q[0]);
         if (isr) restart_track(t);
         else nq_put(NQ_RESTART, t, 0);
     }

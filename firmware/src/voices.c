@@ -188,14 +188,16 @@ static env_c_t env_c[NT];
 #include "fm.c"
 #include "sampler.c"
 #include "formant.c"
-#include "wheel.c"
+/* (2.2.1) WHEEL, the drawbar organ, gone (no factory sound left on it; its code in archive/wheel.c): ENG_WHEEL keeps
+ * its number so saves stay as they were, and a track or sound saved on it plays VA (eng_ok) */
 #include "phys.c"
 #include "phase.c"
 #include "howl.c"                               /* (Arctic Scream p0larpatch: the feedback loop, after Audrey II) */
 #include "biegga.c"                             /* (2.0: the wind) */
 #include "jiekna.c"                             /* (2.2: the singing ice) */
 #include "deep.c"                               /* (2.1.6: the drone from below) */
-static const engine_t *const ENGINES[NENG] = {&VA_ENGINE, &FM_ENGINE, &SAMPLE_ENGINE, &FORMANT_ENGINE, &WHEEL_ENGINE,
+static uint32_t eng_ok(uint32_t e) { return e >= NENG || e == ENG_WHEEL ? ENG_VA : e; }   /* (2.2.1) */
+static const engine_t *const ENGINES[NENG] = {&VA_ENGINE, &FM_ENGINE, &SAMPLE_ENGINE, &FORMANT_ENGINE, &VA_ENGINE,
                                               &PHYS_ENGINE, &PHASE_ENGINE, &HOWL_ENGINE, &BIEGGA_ENGINE,
                                               &JIEKNA_ENGINE, &DEEP_ENGINE};   /* (by ENG_) */
 

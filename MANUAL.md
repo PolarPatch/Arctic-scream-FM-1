@@ -150,7 +150,6 @@ level. (After TheGrizard's After Images and its DRIFT; written anew for Arctic S
 | **FM** | PATCH | BRIGHT | DECAY | DETUNE | Six operators, 32 algorithms, its own patch |
 | **SAMPLE** | SLOT | START | LENGTH | REVERSE | Your own WAVs in four slots, played as a loop |
 | **VOICE** | VOWEL | SHIFT | BUZZ | BREATH | A singing formant voice |
-| **WHEEL** | DRAWBARS | PERC | CLICK | DRIVE | A tonewheel organ |
 | **PHYS** | MODEL | STRUCTURE | DAMP | BOW | Bowed and struck strings, bars, plates, membranes |
 | **PHASE** | WAVE | WAVE2 | DCW | DETUNE | Phase distortion |
 | **Biegga** | GUST | HOWL | TONE | SNOW | The wind: noise singing at the note (new in 2.0) |
