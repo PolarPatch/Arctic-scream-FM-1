@@ -2903,16 +2903,16 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
     if (D->say) put_s(put_s(m, "DEMO "), D->name), hd_say(m);
 }
 
-/* (2.2.1, after FM1 Dark's PLAY, which plays at once) PLAY with nothing to sequence (no song, no DEMO part to write, the
- * four tracks' patterns empty, CLOCK INT: no transport to share) starts JIEHKKI, a piece that plays itself, as LFO three times and START would; PLAY
- * again stops it. A piece started there is the LED's too. Started on JIEHKKI's page (or ALWAYS), PLAY is as ever */
-static uint8_t pl_piece;                        /* (the piece PLAY started) */
-/* (2.2.1) PLAY on the tracks as at power-on (one sound four times, none named, without a DEMO part of its own: ICE
- * WRAITH, or a project saved by an older version): DEEP's four on T1 .. T4 (SARVVIS, GODDI, LUOVOS, EALLU), and the
- * selected track's DEMO plays (T1: SARVVIS's four slow chords; ALGORITHM to another track, PLAY: its own; EALLU, none: the piece):
- * quick to hear, light. (A first try put four other sounds and JIEHKKI's piece there: on the FM-1, too slow to come
- * in and too heavy, its tracks dropping out) */
+/* (2.2.1, after FM1 Dark's PLAY, which plays at once) PLAY on the tracks as at power-on (one sound four times, none
+ * named: ICE WRAITH, or a project saved by an older version) with nothing to sequence (no song, the patterns empty,
+ * CLOCK INT): DEEP's four drones, one a track, SARVVIS, GODDI, LUOVOS, EALLU on T1 .. T4, each holding a note of its
+ * own (a root, its fifth, the octave, the fifth over it): four drones at once, each its own track to turn on its own.
+ * PLAY again lets them go; with the four as PLAY put them, PLAY holds them again. The LED lit while they sound.
+ * (Two first tries, four other sounds and JIEHKKI's piece, then one track's DEMO, were too heavy or too thin) */
 static const char *const PL_SND[NT] = {"SARVVIS", "GODDI", "LUOVOS", "EALLU"};
+static const uint8_t PL_NOTE[NT] = {45, 52, 57, 64};   /* (A2, E3, A3, E4 on the keys: the sounds play under them) */
+#define PL_ID 220u                              /* the drones' origin (lat_id): PL_ID + t */
+static uint8_t pl_held;                         /* (the four drones PLAY holds) */
 static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, or 0 */
 {
     uint32_t i, j;
@@ -2923,34 +2923,42 @@ static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, 
     }
     return 0;
 }
-static void pl_sounds(void)
+static int pl_sounds(void)                      /* 1: the tracks hold PL_SND (put there now, or as PLAY put them) */
 {
     uint32_t t, j, e = (uint32_t)trk[0].eng;
-    if (dmo_of(sel)) return;
-    for (t = 0; t < NT; t++) {
-        if (trk_nm[t][0] || (uint32_t)trk[t].eng != e) return;
+    for (t = 0; t < NT; t++) {                  /* (as PLAY put them: their places in PRESETS) */
+        const uint8_t *r = brw_pos[t] >= 0 ? cat_item((uint32_t)brw_cat[t] % NCAT, (uint32_t)brw_pos[t]) : 0;
+        if (!r || r != snd_named(PL_SND[t]) || trk_nm[t][0]) break;
+    }
+    if (t == NT) return 1;
+    for (t = 0; t < NT; t++) {                  /* (as at power-on: one sound four times) */
+        if (trk_nm[t][0] || (uint32_t)trk[t].eng != e) return 0;
         for (j = 0; j < 4u; j++)
-            if (trk[t].p[e][j] != trk[0].p[e][j] || trk[t].env[j] != trk[0].env[j]) return;
+            if (trk[t].p[e][j] != trk[0].p[e][j] || trk[t].env[j] != trk[0].env[j]) return 0;
     }
     for (t = 0; t < NT; t++) {
         const uint8_t *r = snd_named(PL_SND[t]);
-        if (r) snd_apply(r, t), brw_at(t, r);
+        if (!r) return 0;
+        snd_apply(r, t), brw_at(t, r);
     }
+    return 1;
 }
-static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if it went to JIEHKKI */
+static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if it held or let go the four drones */
 {
     uint32_t t;
-    const dmo_t *D;
-    if (pl_piece && jk_go == 1) { jk_go = 0, pl_piece = 0; hd_say("PIECE STOPPED"); return 1; }
-    pl_piece = 0;
+    if (pl_held) {
+        for (t = 0; t < NT; t++) nq_note(NQ_OFF, t, PL_NOTE[t], PL_ID + t);
+        pl_held = 0;
+        hd_say("DRONES LET GO");
+        return 1;
+    }
     if (playing || song_mode != SM_OFF || jk_go || ck_mode != CK_INT || ck_ext) return 0;
     for (t = 0; t < NT; t++)                    /* (notes of your own: PLAY as ever; a DEMO's part: as empty) */
         if (!dmo_left(t, &seq[t].pat[clamp(seq[t].cur, 0, SEQ_NPAT - 1)])) return 0;
-    pl_sounds();                                /* (as at power-on: DEEP's four, a DEMO) */
-    D = dmo_of(sel);
-    if (D && dmo_left(sel, &seq[sel].pat[clamp(seq[sel].cur, 0, SEQ_NPAT - 1)])) return 0;
-    jk_go = 1, pl_piece = 1, jk_quick = 1;
-    hd_say("JIEHKKI: A PIECE");
+    if (!pl_sounds()) return 0;
+    for (t = 0; t < NT; t++) nq_note(NQ_ON, t, PL_NOTE[t], PL_ID + t);
+    pl_held = 1;
+    hd_say("FOUR DRONES T1-T4");
     return 1;
 }
 
@@ -3313,7 +3321,7 @@ static void app_step(void)                      /* one pass of the main loop: on
     ck_slot = (uint32_t)slot_cur & 3u;          /* (a MIDI clock's START plays the slot in use) */
     if (ck_trans != ck_seen) ck_seen = ck_trans, playing = seq_on;   /* (its START / STOP: PLAY follows) */
     if (song_end) song_end = 0, playing = 0;   /* (a SONG played out: stopped) */
-    if (b & (1u << BTN_PLAY) && pl_jk()) b &= ~(1u << BTN_PLAY);   /* (2.2.1) nothing to sequence: a piece */
+    if (b & (1u << BTN_PLAY) && pl_jk()) b &= ~(1u << BTN_PLAY);   /* (2.2.1) as at power-on: four drones */
     if (b & (1u << BTN_PLAY)) {                 /* PLAY/STOP: all four tracks' sequences (a song: song.c) */
         playing ^= 1u;
         if (playing) dmo_play(base);                /* (2.1.6: an empty track with a DEMO sound: its part) */
@@ -3598,8 +3606,7 @@ static void app_step(void)                      /* one pass of the main loop: on
     led_set(BTN_OCT_UP, set.oct > 0);
     for (k = 0; k < 14u; k++)                   /* the button whose page is open */
         if (BTN_PAGES >> k & 1u) led_set(k, PAGES[page].btn == k);
-    if (pl_piece && jk_go != 1) pl_piece = 0;  /* (the piece ended, or turned off on its page) */
-    led_set(BTN_PLAY, playing || pl_piece);
+    led_set(BTN_PLAY, playing || pl_held);
     led_set(BTN_REC, rec || song_rec);
 
     jk_tick(fm1_ms, t_touch - t_hand < 0x80000000u ? t_touch : t_hand);   /* (2.0) JIEHKKI, RUOHCAT */
@@ -3668,8 +3675,8 @@ static void app_step(void)                      /* one pass of the main loop: on
                                              * the sequencer plays), the slots' checks */
 
     {                                           /* (a save waits for silence: since when) */
-        uint32_t w = !playing && !pl_piece && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);   /* (2.2.1: a piece
-                                                 * PLAY started, as the sequencer) */
+        uint32_t w = !playing && !pl_held && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);   /* (2.2.1: the drones
+                                                 * PLAY holds, as the sequencer) */
         if (w && !sv_wait) sv_said = fm1_ms;
         sv_wait = w;
     }

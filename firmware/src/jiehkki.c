@@ -70,8 +70,6 @@ static struct {
                                                  * (ALWAYS) till it is turned or the FM-1 wakes again */
     uint32_t done;
 } jk = {.rng = 0x2545F491u};
-static uint32_t jk_quick;                       /* (2.2.1) PLAY started it (arctic.c pl_jk): the tracks come in 4 s apart,
-                                                 * all four heard within its first quarter minute */
 static volatile uint32_t jk_sleep;              /* main loop: the piece is over, the screen to go dark (arctic.c) */
 
 static uint32_t jk_rnd(uint32_t n)
@@ -207,9 +205,8 @@ static void jk_start(uint32_t now)
 #endif
     jk.run = 1, jk.t0 = now, jk.len = jk_len_ms(), jk.ended = 0;
     jk.own = !tracks_latched() && !playing;     /* (nothing sounding: its own notes, out of silence) */
-    gap = jk.len ? jk.len / 60u : 12000u;       /* (the tracks coming in: 5 .. 12 s apart; PLAY's: 4 s) */
+    gap = jk.len ? jk.len / 60u : 12000u;       /* (the tracks coming in: 5 .. 12 s apart) */
     gap = gap < 5000u ? 5000u : gap > 12000u ? 12000u : gap;
-    if (jk_quick) gap = 4000u, jk_quick = 0;
     jk.next_move = now + 3u * gap + 8000u + jk_rnd(8000u);
     jk_calm();
     if (jk.own) {
