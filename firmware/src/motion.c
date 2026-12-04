@@ -91,7 +91,7 @@ static void mo_knob(uint32_t pg, uint32_t k)    /* REC held, knob k + 1 turned o
     uint32_t i, j;
     if (mo_rec) return;
     if (!mo_ok(pg, k)) { hd_say("NO MOTION HERE"); return; }
-    if (pg == PG_HOME && k == 0u) pg = PG_MIX1; /* (HOME's VOLUME: the track's LEVEL) */
+    if (pg == PG_HOME && k == 0u) pg = PG_DRONE; /* (2.2.1: HOME's BORGA, DRONE's) */
     L.on = 0, L.pg = (uint8_t)pg, L.k = (uint8_t)k, L.t = (uint8_t)(PAGES[pg].own ? sel : 0u);
     L.x = (uint8_t)(pg == PG_SOUND ? sel_eng() : pg == PG_FMOP || (pg == PG_FMALGO && k == 3u) ? (uint32_t)fm_op : 0u);
     for (i = 0; i < MO_N; i++)                  /* (the same knob's lane, a free one, the oldest) */

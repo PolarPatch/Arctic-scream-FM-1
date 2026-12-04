@@ -116,7 +116,7 @@ What Arctic Scream p0larpatch is made of, where it lives in the code, and how to
 - **Boot:** the PolarPatch logo, "Arctic scream", and moving aurora ribbons (`ui_boot_draw`, `bt_ribbons`).
 - **HOME:**
   - glowing waveforms per track;
-  - the slabs show the selected track's VOLUME (MUTE when muted), CUTOFF, RES and FX.
+  - the slabs show the selected track's BORGA, CUTOFF, WARP and DISTANCE (2.2.1; VOLUME and MORPH before).
 - **The aurora pages** (`ui.c`): every knob a ribbon of northern lights, moving
   a frame every `UI_ANIM_MS` (`ui_anim_page`, `hw_ph`; the region y 44–147 redrawn):
   - TAPE: four ribbons, one a knob (WOW wobbles, SATURATION squares off, TONE ripples, HISS frays); bypassed: still and dim.

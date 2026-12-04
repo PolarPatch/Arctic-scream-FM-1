@@ -72,8 +72,9 @@ Each track's wave glows on HOME as it plays, under a starry sky. The header show
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 |---|---|---|---|
-| VOLUME | CUTOFF | WARP | DISTANCE |
+| BORGA | CUTOFF | WARP | DIST (DISTANCE) |
 
+- **BORGA (on HOME from 2.2.1):** the same knob as on DRONE (LFO twice): four slow random walks move the filter, the source's shape, its most natural knob and the reverb's distance, so a held sound lives by itself and never repeats. At 0 nothing moves. The track's volume is MIXER 1's LEVEL.
 - **CUTOFF:** the track filter at the end of the track, for every source (its RESONANCE is on MIXER 2).
 - **WARP:** eight layers that come in one after another as you turn it, so the sound grows smoothly from still to wild: the voices drift apart like a choir; the filter breathes open; the source's knobs wander; the source is pushed the way DRONE's storm pushes it; a slow vibrato; more resonance and wider sweeps; the voices pull far apart and wander faster; at the top a tape's flutter and a sagging pitch. Nothing jumps and nothing goes silent.
 - **DISTANCE (new in 2.2.1):** pushes the track back into the room. Its direct sound goes down (to 45 % at the top), more of it goes into SPACE and DELAY, and its filter grows darker, as a sound far off loses its top. The first half of the knob is subtle, the second half moves it far away. At 0 nothing changes. Saved with the project. (After FM1 Dark's Distance.)
@@ -984,13 +985,13 @@ was better, hold **EDIT** and press **OCT−**: the track's sound from before yo
 
 | Category | Sounds |
 |---|---|
-| DRONE | Permafrost, Deep Fjord, Cracking Ice, Arctic Hum, Solar Wind, Under the Ice |
-| DRONE · Holvut | Polar Howl, Wendigo, Frozen Scream, Whiteout, Dead Signal, **Polar Still** (calm, little happens), III, **Ice Wraith** |
-| PAD | Polar Night, Snow Veil, Glacier Pad, Midnight Sun, Lichen, Snowdrift |
-| BELL | Ice Bell, Iceberg Gong, Crystal Harp, Bowed Icicle |
-| VOICE | Aurora Choir, Tundra Voices, Blizzard Breath, Northern Call, Empty Horizon |
-| KEYS | Signal Flare |
-| OTHER | Tundra Strings, Icebreaker, Fog Horn, Svalbard Cello, North Strings |
+| DRONE | Permafrost, Deep Fjord, Cracking Ice, Solar Wind, Under the Ice |
+| DRONE · Holvut | Polar Howl, Wendigo, Frozen Scream, Whiteout, Dead Signal, **Polar Still** (calm, little happens), III, **Ice Wraith**, Mandaloria |
+| DRONE · Luovos boazu | Sarvvis, Goddi, Luovos, **Eallu** (a herd: each key wakes one more) |
+| PAD | Polar Night, Glacier Pad, Midnight Sun |
+| BELL | Iceberg Gong, Bowed Icicle (both ring long) |
+| VOICE | Aurora Choir |
+| OTHER | Svalbard Cello |
 | TEXTURE | Wind over Ice, **Biegga** (a gentle wind), **Riddu** (a gale) |
 
 The eight Holvut sounds hold their notes (LATCH) and start with DRONE on.

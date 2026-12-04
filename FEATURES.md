@@ -245,7 +245,7 @@ New in 2.0, written for Arctic Scream. *Jiehkki* is North Sami for "glacier", *r
 
 | Page | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| HOME | VOLUME | CUTOFF | WARP (1.3) | MORPH (1.3) |
+| HOME | BORGA (2.2.1) | CUTOFF | WARP (1.3) | DISTANCE (2.2.1) |
 | MIXER 1 | LEVEL | DLY SEND | REV SEND | GRAIN SEND |
 | MIXER 2 | PAN | TYPE (LP / HP / BP) | POS (PRE / POST) | RESONANCE |
 

@@ -28,14 +28,14 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
 1. **Press PLAY.** The FM-1 starts a piece that plays itself: a low drone on ICE WRAITH, the other tracks coming in one
    after another, everything moving slowly. Press PLAY again to stop it; the tails fade out.
 2. **Hold a key, then let go.** It keeps sounding (LATCH). Feed it a fifth or an octave; a minor second for tension.
-3. **Make it yours on HOME.** **WARP** takes the sound from still to wild, **DISTANCE** pushes it far back into the
-   room, **CUTOFF** darkens it. Turn **PRESETS** for another of the 28 drones.
+3. **Make it yours on HOME.** **BORGA** lets it drift by itself, **WARP** takes it from still to wild, **DISTANCE**
+   pushes it far back into the room, **CUTOFF** darkens it. Turn **PRESETS** for another of the 28 drones.
 
 ## Four knobs on HOME
 
 | Knob | What you hear |
 |---|---|
-| **VOLUME** | The track's level. |
+| **BORGA** | From still to living: the sound drifts by itself, slowly, never the same way twice. |
 | **CUTOFF** | From dark and muffled to open. |
 | **WARP** | From still to wild: the voices drift apart, the filter breathes, at the top a tape's flutter. |
 | **DISTANCE** | From close to far away: less direct sound, more SPACE and DELAY, a darker top. |
@@ -73,8 +73,9 @@ The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.git
     that look for an FM-1 by name find it and can switch it to download mode.
   - **PLAY plays at once:** with nothing in the sequencer, PLAY starts JIEHKKI, a piece that plays itself; PLAY again
     stops it. With notes in a pattern, or a clock or Link to follow, PLAY is the sequencer as ever. (After FM1 Dark.)
-  - **DISTANCE on HOME:** KNOB 4 pushes the track back into the room: less direct sound, more SPACE and DELAY, a darker
-    top. MORPH moved to EDIT's SOURCE page. (After FM1 Dark's Distance.)
+  - **HOME's four knobs, after FM1 Dark's:** BORGA (the sound drifting by itself), CUTOFF, WARP and the new DISTANCE,
+    which pushes the track back into the room: less direct sound, more SPACE and DELAY, a darker top. VOLUME is MIXER
+    1's LEVEL; MORPH moved to EDIT's SOURCE page.
   - **A drone machine through and through:** 15 factory sounds of the plucked, struck and played kind are gone
     (SNOW VEIL, LICHEN, SNOWDRIFT, ARCTIC HUM, ICE BELL, CRYSTAL HARP, the strings and brass but SVALBARD CELLO,
     SIGNAL FLARE, and the voices but AURORA CHOIR). 28 are left, each one a sound that holds; their pictures went with
@@ -213,7 +214,7 @@ The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.git
   - The keys sit an octave down, starting at F2.
   - The track defaults are darker.
   - The knobs on HOME, EDIT and LFO all audibly change the sound from the start.
-  - HOME's knobs set the selected track's VOLUME and CUTOFF, and two that twist it: **WARP** (eight layers of motion, from a still sound to a wild one, smoothly) and **MORPH** (one knob through all four of the source's knobs at once, never quite still).
+  - HOME's knobs set the selected track's VOLUME and CUTOFF, and two that twist it: **WARP** (eight layers of motion, from a still sound to a wild one, smoothly) and **MORPH** (one knob through all four of the source's knobs at once, never quite still). (2.2.1: HOME is BORGA, CUTOFF, WARP, DISTANCE.)
 - **28 factory sounds**, all of them drones that hold, with arctic names, such as ICE WRAITH, POLAR STILL, EALLU, POLAR NIGHT and BIEGGA.
 - **A new look:**
   - an arctic cyberpunk palette from PolarPatch's BlueWatch;

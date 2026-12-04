@@ -1600,9 +1600,10 @@ static const page_t PAGES[NPAGE] = {
                                                  * Šuokŋa: a tone, its sound) */
     {"CHORD", BTN_SEL, 1, 0, 1, {"CHORD TYPE", "VOICING", "", ""}},
     {"SONG", BTN_GLO, 1, 0, 1, {"SECTION", "PATTERN", "REPEATS", "MODE"}},
-    {"HOME", BTN_HOME, 1, 1, 1, {"VOLUME", "CUTOFF", "WARP", "DISTANCE"}},   /* (the track's: its LEVEL, its filter,
-                                                 * WARP (chaos.c), DISTANCE (2.2.1, after FM1 Dark's: MORPH went to
-                                                 * SOURCE); its sound's name in the header) */
+    {"HOME", BTN_HOME, 1, 1, 1, {"BORGA", "CUTOFF", "WARP", "DIST"}},   /* (the track's: (2.2.1) DRONE's BORGA, its
+                                                 * filter, WARP (chaos.c), DISTANCE; after FM1 Dark's four, Drift, tone,
+                                                 * Grit, Distance: VOLUME is MIXER 1's LEVEL, MORPH on SOURCE; its sound's
+                                                 * name in the header) */
     {"MIXER 1", BTN_HOME, 1, 1, 1, {"LEVEL", "DLY SEND", "REV SEND", "GRAIN SEND"}},
     {"MIXER 2", BTN_HOME, 1, 1, 1, {"PAN", "TYPE", "POS", "RESONANCE"}},   /* (the track filter's TYPE and POS;
                                                  * its RESONANCE, HOME's before 1.3) */
@@ -1716,7 +1717,7 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
     case PG_CHORD: return k == 0u ? &trk[sel].ch_type : k == 1u ? &trk[sel].ch_voice : 0;
     case PG_ARP: return k == 0u ? &trk[sel].arp_mode : k == 1u ? &trk[sel].arp_rate : k == 2u ? &trk[sel].arp_oct :
                         &trk[sel].arp_gate;
-    case PG_HOME: return k == 0u ? &trk[sel].level : k == 1u ? &trk[sel].cut : k == 2u ? &trk[sel].warp : &trk[sel].dist;
+    case PG_HOME: return k == 0u ? &trk[sel].dr_borga : k == 1u ? &trk[sel].cut : k == 2u ? &trk[sel].warp : &trk[sel].dist;
     case PG_MIX1: return MIX[k];
     case PG_MIX2: return k == 0u ? &trk[sel].pan : k == 1u ? &trk[sel].ftype : k == 2u ? &trk[sel].fpos : &trk[sel].res;
     case PG_FMALGO: return k == 0u ? &trk[sel].fm_alg : k == 1u ? &trk[sel].fm_fb : k == 2u ? &fm_op :
@@ -1773,7 +1774,7 @@ static int32_t knob_max(uint32_t pg, uint32_t k)
            pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k == 2u ? NTUNING - 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
            pg == PG_ARP ? (k == 0u ? NARPMODE - 1 : k == 1u ? NARPRATE - 1 : k == 2u ? 4 : 100) :
            pg == PG_LFO ? (k == 0u ? 127 : k == 1u ? 100 : k == 2u ? NLFODEST - 1 : NLFOSHAPE - 1) :
-           pg == PG_DRONE ? (k < 2u ? 100 : k == 2u ? DR_NRISE - 1 : 1) :
+           pg == PG_DRONE ? (k < 2u ? 100 : k == 2u ? DR_NRISE - 1 : 1) : pg == PG_HOME && k == 0u ? 100 :
            pg == PG_JIEHKKI ? (k == 0u ? JK_NLEN - 1 : k == 3u ? JK_ALWAYS : 100) : pg == PG_RUOHCAT ? (k == 1u ? RU_NSMP - 1 : 100) :
            pg == PG_JAHKI ? (k == 0u ? YR_NLEN - 1 : k == 1u ? YR_NS - 1 : k == 2u ? 100 : 1) :
            pg == PG_TIDE ? (k == 0u ? TD_NMODE - 1 : k == 3u ? 1 : 100) : pg == PG_DRIFT ? 100 : pg == PG_NET ? (k == 0u ? NNW - 1 : 1) :
@@ -1905,7 +1906,9 @@ static void knob_text(uint32_t pg, uint32_t k, char *s)   /* knob k's value on p
         else if (k == 1u) put_s(s, ARP_RATE_NAME[clamp(v, 0, NARPRATE - 1)]);
         else put_s(put_u(s, (uint32_t)v), k == 3u ? " %" : "");
         return;
-    case PG_HOME: case PG_MIX1: put_pc(s, v); return;
+    case PG_HOME: if (k == 0u) { put_s(put_u(s, (uint32_t)clamp(v, 0, 100)), " %"); return; }   /* (BORGA) */
+        put_pc(s, v); return;
+    case PG_MIX1: put_pc(s, v); return;
     case PG_MIX2:
         if (k == 1u) { put_s(s, FT_NAME[clamp(v, 0, NFTYPE - 1)]); return; }
         if (k == 2u) { put_s(s, v ? "POST" : "PRE"); return; }
@@ -2347,7 +2350,7 @@ static void learn_knob(uint32_t pg, uint32_t k) /* a knob turned while LEARN wai
     if (!learn_st || pg == PG_SYSTEM || pg == PG_SYS2 || pg == PG_SYS3 || pg == PG_SYS4 || PAGES[pg].btn == BTN_SAVE || pg == PG_PERFORM ||
         !knob_param(pg, k))
         return;
-    if (pg == PG_HOME && k == 0u) pg = PG_MIX1; /* (HOME's VOLUME: the track's LEVEL, as MIXER 1's) */
+    if (pg == PG_HOME && k == 0u) pg = PG_DRONE; /* (2.2.1: HOME's BORGA, as DRONE's) */
     learn_to[0] = (uint8_t)pg, learn_to[1] = (uint8_t)k, learn_to[2] = (uint8_t)(PAGES[pg].own ? sel : 0u);
     learn_to[3] = (uint8_t)(pg == PG_SOUND ? sel_eng() : pg == PG_GRID ? (uint32_t)seq[sel].cursor :
                             pg == PG_SONG && (k == 1u || k == 2u) ? (uint32_t)song_sect :
@@ -2602,12 +2605,12 @@ static void fx_send_on(uint32_t pg)
  * "T2 WARP 040", "T2 DIST 100"; then the track and its sound again): its slabs show the four tracks */
 static void home_say(uint32_t k)
 {
-    static const char *const W[4] = {" VOL ", " CUTOFF ", " WARP ", " DIST "};
+    static const char *const W[4] = {" BORGA ", " CUTOFF ", " WARP ", " DIST "};
     char *e = put_s(put_u(put_s(hd_msg, "T"), sel + 1u), W[k & 3u]);
     if (k == 1u)
         hz_text(e, trk[sel].cut, trk[sel].ftype);
     else {
-        uint32_t v = (uint32_t)clamp(k == 2u ? trk[sel].warp : k == 3u ? trk[sel].dist : trk[sel].level, 0, 127);
+        uint32_t v = (uint32_t)clamp(k == 2u ? trk[sel].warp : k == 3u ? trk[sel].dist : trk[sel].dr_borga * 127 / 100, 0, 127);
         v = (v * 100u + 63u) / 127u;
         e[0] = (char)('0' + v / 100u), e[1] = (char)('0' + v / 10u % 10u), e[2] = (char)('0' + v % 10u), e[3] = 0;
     }
@@ -2903,11 +2906,10 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
  * four tracks' patterns empty, CLOCK INT: no transport to share) starts JIEHKKI, a piece that plays itself, as LFO three times and START would; PLAY
  * again stops it. A piece started there is the LED's too. Started on JIEHKKI's page (or ALWAYS), PLAY is as ever */
 static uint8_t pl_piece;                        /* (the piece PLAY started) */
-static int pl_jk(uint32_t base)                 /* main loop, PLAY pressed: 1 if it went to JIEHKKI */
+static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if it went to JIEHKKI */
 {
     uint32_t t, i;
     const dmo_t *D = dmo_of(sel);
-    (void)base;
     if (pl_piece && jk_go == 1) { jk_go = 0, pl_piece = 0; hd_say("PIECE STOPPED"); return 1; }
     pl_piece = 0;
     if (playing || song_mode != SM_OFF || jk_go || ck_mode != CK_INT || ck_ext || (D && dmo_left(sel, &seq[sel].pat[clamp(seq[sel].cur, 0, SEQ_NPAT - 1)])))
@@ -3281,7 +3283,7 @@ static void app_step(void)                      /* one pass of the main loop: on
     ck_slot = (uint32_t)slot_cur & 3u;          /* (a MIDI clock's START plays the slot in use) */
     if (ck_trans != ck_seen) ck_seen = ck_trans, playing = seq_on;   /* (its START / STOP: PLAY follows) */
     if (song_end) song_end = 0, playing = 0;   /* (a SONG played out: stopped) */
-    if (b & (1u << BTN_PLAY) && pl_jk(base)) b &= ~(1u << BTN_PLAY);   /* (2.2.1) nothing to sequence: a piece */
+    if (b & (1u << BTN_PLAY) && pl_jk()) b &= ~(1u << BTN_PLAY);   /* (2.2.1) nothing to sequence: a piece */
     if (b & (1u << BTN_PLAY)) {                 /* PLAY/STOP: all four tracks' sequences (a song: song.c) */
         playing ^= 1u;
         if (playing) dmo_play(base);                /* (2.1.6: an empty track with a DEMO sound: its part) */

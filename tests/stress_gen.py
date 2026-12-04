@@ -362,7 +362,7 @@ set_keys(0, 50)
 tap(SAVE)                                       # a user sound: SOUNDS, slot 1, DRONE, SAVE (OCT+), back (OCT-)
 turn(K4, 1); tap(OCTU, 40); tap(OCTD, 300)
 page(HOME)                                      # PRESETS through the factory sounds, into the user's
-for i in range(45):
+for i in range(30):                             # (2.2.1: 28 factory sounds, 43 before: 45 turns then)
     turn(PRESETS, 1, 30)
     if i == 2:
         checks.append(f"{t + 5} factory")

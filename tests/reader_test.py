@@ -56,7 +56,7 @@ first = [s for s in said if s[0] < 5500]          # (the boot screen: 5.6 s)
 check("not on the boot screen", not first, first[:1])
 check("a new reader: the whole screen once (HOME, its track, tempo, knobs)",
       len([s for s in said if s[2].startswith("HOME, T1")]) == 1 and
-      any("TEMPO" in s[2] and "VOLUME" in s[2] for s in said), [s[2] for s in said[:2]])
+      any("TEMPO" in s[2] and "BORGA" in s[2] for s in said), [s[2] for s in said[:2]])
 pg = [s for s in said if 7000 <= s[0] < 8000]
 check("EDIT: the page, its track and source, its place, its knobs",
       any(s[2].startswith("SOUND, T1 Holvut (1/3).") and "FEEDBACK" in s[2] for s in pg), pg)
