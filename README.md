@@ -25,8 +25,8 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
 
 ## Your first minute
 
-1. **Press PLAY.** The FM-1 starts a piece that plays itself: a low drone on ICE WRAITH, the other tracks coming in one
-   after another, everything moving slowly. Press PLAY again to stop it; the tails fade out.
+1. **Press PLAY.** The FM-1 starts a piece that plays itself: a low drone, a breathing choir, a pad and a bowed voice on
+   top, coming in one after another, everything moving slowly. Press PLAY again to stop it; the tails fade out.
 2. **Hold a key, then let go.** It keeps sounding (LATCH). Feed it a fifth or an octave; a minor second for tension.
 3. **Make it yours on HOME.** **BORGA** lets it drift by itself, **WARP** takes it from still to wild, **DISTANCE**
    pushes it far back into the room, **CUTOFF** darkens it. Turn **PRESETS** for another of the 28 drones.

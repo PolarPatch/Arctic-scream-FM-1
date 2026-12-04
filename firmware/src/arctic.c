@@ -2907,6 +2907,37 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
  * four tracks' patterns empty, CLOCK INT: no transport to share) starts JIEHKKI, a piece that plays itself, as LFO three times and START would; PLAY
  * again stops it. A piece started there is the LED's too. Started on JIEHKKI's page (or ALWAYS), PLAY is as ever */
 static uint8_t pl_piece;                        /* (the piece PLAY started) */
+/* (2.2.1) the four sounds PLAY's piece starts with when the tracks are as at power-on (all four on SND_DEFAULT, one
+ * drone four times: a hum, T4 hardly heard): a low drone, a breathing choir, a pad over them, a bowed one on top, by
+ * register (JIEHKKI's own
+ * notes: the root low on T1, its fifth on T2, a third and a fifth over them on T3, T4) */
+#ifndef PL_SET
+#define PL_SET "PERMAFROST", "SOLAR WIND", "GLACIER PAD", "BOWED ICICLE"   /* (measured: each of the four notes
+                                                 * clear, low to high even; Holvut woke too little on them) */
+#endif
+static const char *const PL_SND[NT] = {PL_SET};
+static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, or 0 */
+{
+    uint32_t i, j;
+    for (i = 0; i < SND_NFACT; i++) {
+        for (j = 0; n[j] && n[j] == SND_FNAME[i][j]; j++)
+            ;
+        if (!n[j] && !SND_FNAME[i][j]) return SND_FACTORY[i];
+    }
+    return 0;
+}
+static void pl_sounds(void)                     /* the tracks as at power-on: PL_SND on them */
+{
+    uint32_t t;
+    for (t = 0; t < NT; t++) {
+        const uint8_t *r = brw_pos[t] >= 0 ? cat_item((uint32_t)brw_cat[t] % NCAT, (uint32_t)brw_pos[t]) : 0;
+        if (r != SND_FACTORY[SND_DEFAULT] || trk_nm[t][0]) return;
+    }
+    for (t = 0; t < NT; t++) {
+        const uint8_t *r = snd_named(PL_SND[t]);
+        if (r) snd_apply(r, t), brw_at(t, r);
+    }
+}
 static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if it went to JIEHKKI */
 {
     uint32_t t, i;
@@ -2920,6 +2951,7 @@ static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if
         for (i = 0; i < SEQ_N; i++)
             if (P->st[i].note) return 0;
     }
+    pl_sounds();
     jk_go = 1, pl_piece = 1;
     hd_say("JIEHKKI: A PIECE");
     return 1;

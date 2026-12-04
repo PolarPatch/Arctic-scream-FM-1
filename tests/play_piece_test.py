@@ -35,7 +35,8 @@ def run(name, ev, end):
     for ln in out.splitlines():
         if ln.startswith("probe "):
             t = int(ln.split()[1])
-            pr[t] = {"play": int(re.search(r" play (\d+)", ln).group(1)), "lit": re.search(r" lit (\S+)", ln).group(1)}
+            pr[t] = {"play": int(re.search(r" play (\d+)", ln).group(1)), "lit": re.search(r" lit (\S+)", ln).group(1),
+                     "snd": re.search(r" snd1 (.*?) drift ", ln).group(1)}
         elif ln.startswith("jkprobe "):
             t = int(ln.split()[1])
             jk[t] = {"run": int(re.search(r" run (\d+)", ln).group(1)), "go": int(re.search(r" go (-?\d+)", ln).group(1))}
@@ -50,6 +51,7 @@ pr, jk, pk = run("piece", [(6000, f"btn {PLAY}"), (6100, "probe"), (20000, "prob
 check("from power-on, PLAY: a piece runs, the sequencer not playing",
       jk[6100]["run"] == 1 and jk[6100]["go"] == 1 and pr[6100]["play"] == 0, (jk[6100], pr[6100]))
 check("the piece heard (its own notes)", pk(15, 20) > 300, pk(15, 20))
+check("the tracks as at power-on: the piece's own four sounds (T1 PERMAFROST)", pr[6100]["snd"] == "PERMAFROST", pr[6100])
 check("PLAY again: the piece stopped", jk[21100]["run"] == 0 and jk[21100]["go"] == 0, jk[21100])
 check("its notes let go: the tails fade", pk(29, 30) < pk(15, 20) / 4, (pk(15, 20), pk(29, 30)))
 

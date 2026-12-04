@@ -63,7 +63,8 @@ check("EDIT: the page, its track and source, its place, its knobs",
 kn = [s for s in said if 8000 <= s[0] < 9500]
 check("a knob turned: its name and value", any(re.match(r"FEEDBACK [-+]?\d+DB$", s[2]) for s in kn), kn)
 check("PLAY, STOP (2.2.1: nothing to sequence, so a piece, JIEHKKI)",
-      [s[2] for s in said if 9500 <= s[0] < 11000] == ["JIEHKKI: A PIECE", "PIECE STOPPED"],
+      [s[2] for s in said if 9500 <= s[0] < 11000][::max(1, len([s for s in said if 9500 <= s[0] < 11000]) - 1)] ==
+      ["JIEHKKI: A PIECE", "PIECE STOPPED"],   # (between them: the page read again, its track's sound the piece's)
       [s for s in said if 9500 <= s[0] < 11000])
 row = [s for s in said if 11500 <= s[0] < 13500]
 check("SAVE: the list's row with its place", any(re.search(r"SLOT 1 EMPTY, 1 OF \d+", s[2]) for s in row), row)

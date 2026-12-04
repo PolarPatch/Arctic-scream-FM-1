@@ -345,7 +345,9 @@ North Sami names.
 whole piece by itself, moving as slowly as a glacier, and then dies out.
 
 **Or just press PLAY (new in 2.2.1).** With nothing in the sequencer (all four patterns empty, no song, CLOCK INT),
-PLAY starts a piece with the settings here and lights up; PLAY again stops it. With notes in a pattern, or following
+PLAY starts a piece with the settings here and lights up; PLAY again stops it. If the four tracks are still as at
+power-on (all ICE WRAITH), it first puts four sounds on them that suit a piece: PERMAFROST, SOLAR WIND, GLACIER PAD and
+BOWED ICICLE. Your own sounds are never replaced. With notes in a pattern, or following
 a clock or Link, PLAY plays the sequencer as ever.
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
