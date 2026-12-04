@@ -112,4 +112,7 @@ static void host_probe(void)
         printf(" %d,%d,%d,%d", (int)trk[i].p[ENG_BIEGGA][0], (int)trk[i].p[ENG_BIEGGA][1], (int)trk[i].p[ENG_BIEGGA][2],
                (int)trk[i].p[ENG_BIEGGA][3]);
     printf("\n");
+    printf("tpkprobe %u %u,%u,%u,%u\n", fm1_ms, (unsigned)mod_pk[0], (unsigned)mod_pk[1], (unsigned)mod_pk[2], (unsigned)mod_pk[3]);   /* (2.2.1:
+                                                 * each track's peak since the last probe: tests/play_piece_test.py) */
+    for (i = 0; i < NT; i++) mod_pk[i] = 0;
 }

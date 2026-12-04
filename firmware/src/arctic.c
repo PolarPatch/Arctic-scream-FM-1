@@ -2926,12 +2926,15 @@ static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, 
     }
     return 0;
 }
-static void pl_sounds(void)                     /* the tracks as at power-on: PL_SND on them */
+static void pl_sounds(void)                     /* the tracks as at power-on (one sound four times, none of them
+                                                 * named: ICE WRAITH, or a project saved by an older version, whose
+                                                 * sound PRESETS no longer finds): PL_SND on them */
 {
-    uint32_t t;
+    uint32_t t, j, e = (uint32_t)trk[0].eng;
     for (t = 0; t < NT; t++) {
-        const uint8_t *r = brw_pos[t] >= 0 ? cat_item((uint32_t)brw_cat[t] % NCAT, (uint32_t)brw_pos[t]) : 0;
-        if (r != SND_FACTORY[SND_DEFAULT] || trk_nm[t][0]) return;
+        if (trk_nm[t][0] || (uint32_t)trk[t].eng != e) return;
+        for (j = 0; j < 4u; j++)
+            if (trk[t].p[e][j] != trk[0].p[e][j] || trk[t].env[j] != trk[0].env[j]) return;
     }
     for (t = 0; t < NT; t++) {
         const uint8_t *r = snd_named(PL_SND[t]);
@@ -2952,7 +2955,7 @@ static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if
             if (P->st[i].note) return 0;
     }
     pl_sounds();
-    jk_go = 1, pl_piece = 1;
+    jk_go = 1, pl_piece = 1, jk_quick = 1;
     hd_say("JIEHKKI: A PIECE");
     return 1;
 }

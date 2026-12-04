@@ -40,20 +40,29 @@ def run(name, ev, end):
         elif ln.startswith("jkprobe "):
             t = int(ln.split()[1])
             jk[t] = {"run": int(re.search(r" run (\d+)", ln).group(1)), "go": int(re.search(r" go (-?\d+)", ln).group(1))}
+        elif ln.startswith("tpkprobe "):
+            jk[int(ln.split()[1])]["tpk"] = [int(x) for x in ln.split()[2].split(",")]
     w = wave.open(str(OUT / f"{name}.wav"))
     r, f = w.getframerate(), w.readframes(w.getnframes())
     a = struct.unpack("<%dh" % (len(f) // 2), f)
     return pr, jk, (lambda t0, t1: max(abs(x) for x in a[int(t0 * r) * 2:int(t1 * r) * 2]))
 
 
-pr, jk, pk = run("piece", [(6000, f"btn {PLAY}"), (6100, "probe"), (20000, "probe"), (21000, f"btn {PLAY}"),
-                           (21100, "probe"), (30000, "probe")], 30100)
+pr, jk, pk = run("piece", [(6000, f"btn {PLAY}"), (6100, "probe"), (20000, "probe"), (100000, "probe"),
+                           (101000, f"btn {PLAY}"), (101100, "probe"), (110000, "probe")], 110100)
 check("from power-on, PLAY: a piece runs, the sequencer not playing",
       jk[6100]["run"] == 1 and jk[6100]["go"] == 1 and pr[6100]["play"] == 0, (jk[6100], pr[6100]))
 check("the piece heard (its own notes)", pk(15, 20) > 300, pk(15, 20))
 check("the tracks as at power-on: the piece's own four sounds (T1 PERMAFROST)", pr[6100]["snd"] == "PERMAFROST", pr[6100])
-check("PLAY again: the piece stopped", jk[21100]["run"] == 0 and jk[21100]["go"] == 0, jk[21100])
-check("its notes let go: the tails fade", pk(29, 30) < pk(15, 20) / 4, (pk(15, 20), pk(29, 30)))
+check("all four tracks heard by its second minute, none far under the others",
+      min(jk[20000]["tpk"]) > 0 and min(jk[100000]["tpk"]) > max(jk[100000]["tpk"]) / 3, (jk[20000]["tpk"], jk[100000]["tpk"]))
+check("PLAY again: the piece stopped", jk[101100]["run"] == 0 and jk[101100]["go"] == 0, jk[101100])
+check("its notes let go: the tails fade", pk(109, 110) < pk(15, 20) / 4, (pk(15, 20), pk(109, 110)))
+
+# a sound of your own on T1 (PRESETS turned): PLAY (a piece, or its DEMO part) keeps the tracks' sounds as they are
+pr, jk, pk = run("own", [(5000, "enc 6 3"), (6000, f"btn {PLAY}"), (6100, "probe")], 6200)
+check("a sound of your own on T1: PLAY keeps it", pr[6100]["snd"] not in ("PERMAFROST", "ICE WRAITH"),
+      (pr[6100], jk[6100]))
 
 # a note in T1's pattern (step record: REC, a key, REC): PLAY plays it, no piece
 pr, jk, pk = run("seq", [(5000, f"btn {REC}"), (5200, "keys 128"), (5300, "keys 0"), (5500, f"btn {REC}"),
