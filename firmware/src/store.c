@@ -229,6 +229,21 @@ static void ch_unpack(uint32_t t, uint32_t b)
 }
 
 /* a track's LFO in 4 bytes: RATE, DEPTH, DESTINATION, SHAPE (all 0: DEPTH 0, as a save from before it) */
+/* (2.2.1) HOME's DISTANCE, 7 bits, in the top bits of a track's ENV 2 (a: LOOP, ONSET, SPREAD, DETUNE) and three of its
+ * Jiekna's (b): bytes whose values never reach 128. Saved before it: 0, as near as it was */
+static void dist_pk(uint8_t *a, uint8_t *b, uint32_t t)
+{
+    uint32_t d = (uint32_t)clamp(trk[t].dist, 0, 127), k;
+    for (k = 0; k < 4u; k++) a[k] = (uint8_t)((a[k] & 127u) | (d >> k & 1u) << 7);
+    for (k = 0; k < 3u; k++) b[k] = (uint8_t)((b[k] & 127u) | (d >> (4u + k) & 1u) << 7);
+}
+static int32_t dist_uk(const uint8_t *a, const uint8_t *b)
+{
+    uint32_t d = 0, k;
+    for (k = 0; k < 4u; k++) d |= (uint32_t)(a[k] >> 7) << k;
+    for (k = 0; k < 3u; k++) d |= (uint32_t)(b[k] >> 7) << (4u + k);
+    return (int32_t)d;
+}
 static void lfo_pk(uint8_t *q, uint32_t t)
 {
     q[0] = (uint8_t)clamp(trk[t].lfo_rate, 0, 127), q[1] = (uint8_t)clamp(trk[t].lfo_depth, 0, 100);
@@ -624,6 +639,7 @@ static void pk_work(uint8_t *q)
         q[32 + t * 4u] = (uint8_t)clamp(trk[t].e_loop, 0, NELOOP - 1), q[33 + t * 4u] = (uint8_t)clamp(trk[t].e_onset, 0, 100);
         q[34 + t * 4u] = (uint8_t)clamp(trk[t].spread, 0, 100), q[35 + t * 4u] = (uint8_t)clamp(trk[t].detune, 0, 100);
         for (k = 0; k < 4u; k++) q[48 + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_JIEKNA][k], 0, 127);   /* (Jiekna) */
+        dist_pk(q + 32 + t * 4u, q + 48 + t * 4u, t);   /* (2.2.1: DISTANCE in their top bits) */
         for (k = 0; k < 4u; k++) q[64 + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_DEEP][k], 0, ENGINES[ENG_DEEP]->max[k]);   /* (2.1.6, version
                                                  * 12: DEEP) */
     }
@@ -663,9 +679,10 @@ static void uk_work(const uint8_t *q, uint32_t f, const uint16_t *vs)   /* (f: U
         for (t = 0; t < NT; t++) {              /* (2.2, version 11: ENV 2; before it: off) */
             const uint8_t *y = x + 32u + t * 4u;
             int on = ex >= 64u;
-            trk[t].e_loop = on ? clamp(y[0], 0, NELOOP - 1) : 0, trk[t].e_onset = on ? clamp(y[1], 0, 100) : 0;
-            trk[t].spread = on ? clamp(y[2], 0, 100) : 0, trk[t].detune = on ? clamp(y[3], 0, 100) : 0;
-            for (k = 0; k < 4u; k++) trk[t].p[ENG_JIEKNA][k] = ex >= 64u ? clamp(x[48u + t * 4u + k], 0, 127) : T0.p[ENG_JIEKNA][k];
+            trk[t].e_loop = on ? clamp(y[0] & 127u, 0, NELOOP - 1) : 0, trk[t].e_onset = on ? clamp(y[1] & 127u, 0, 100) : 0;
+            trk[t].spread = on ? clamp(y[2] & 127u, 0, 100) : 0, trk[t].detune = on ? clamp(y[3] & 127u, 0, 100) : 0;
+            for (k = 0; k < 4u; k++) trk[t].p[ENG_JIEKNA][k] = ex >= 64u ? clamp(x[48u + t * 4u + k] & 127u, 0, 127) : T0.p[ENG_JIEKNA][k];
+            trk[t].dist = on ? dist_uk(y, x + 48u + t * 4u) : 0;   /* (2.2.1) */
             for (k = 0; k < 4u; k++) trk[t].p[ENG_DEEP][k] = ex >= 80u ? clamp(x[64u + t * 4u + k], 0, ENGINES[ENG_DEEP]->max[k]) : T0.p[ENG_DEEP][k];
         }
         if (globals) {
@@ -712,6 +729,7 @@ static void pk_slot_e2(uint32_t s)
         b[0] = (uint8_t)clamp(trk[t].e_loop, 0, NELOOP - 1), b[1] = (uint8_t)clamp(trk[t].e_onset, 0, 100);
         b[2] = (uint8_t)clamp(trk[t].spread, 0, 100), b[3] = (uint8_t)clamp(trk[t].detune, 0, 100);
         for (k = 0; k < 4u; k++) b[4u + k] = (uint8_t)clamp(trk[t].p[ENG_JIEKNA][k], 0, 127);
+        dist_pk(b, b + 4, t);                   /* (2.2.1) */
     }
 }
 static uint8_t slot_dp[4][DP_SLOT];            /* (2.1.6) a slot's DEEP ([0] DP_MARK: saved with it; else the tracks'
@@ -754,9 +772,10 @@ static void uk_slot(const uint8_t *q, int isr)
         uint32_t u, k;
         for (u = 0; u < NT; u++) {
             const uint8_t *b = slot_e2[t] + u * 8u;
-            trk[u].e_loop = clamp(b[0], 0, NELOOP - 1), trk[u].e_onset = clamp(b[1], 0, 100);
-            trk[u].spread = clamp(b[2], 0, 100), trk[u].detune = clamp(b[3], 0, 100);
-            for (k = 0; k < 4u; k++) trk[u].p[ENG_JIEKNA][k] = clamp(b[4u + k], 0, 127);
+            trk[u].e_loop = clamp(b[0] & 127u, 0, NELOOP - 1), trk[u].e_onset = clamp(b[1] & 127u, 0, 100);
+            trk[u].spread = clamp(b[2] & 127u, 0, 100), trk[u].detune = clamp(b[3] & 127u, 0, 100);
+            for (k = 0; k < 4u; k++) trk[u].p[ENG_JIEKNA][k] = clamp(b[4u + k] & 127u, 0, 127);
+            trk[u].dist = dist_uk(b, b + 4);    /* (2.2.1) */
         }
     }
     if (t < 4u && slot_dp[t][0] == DP_MARK) {   /* (2.1.6: its DEEP) */
@@ -1045,7 +1064,7 @@ static void project_new(void)                   /* NEW: the four tracks' power-o
                                                  * the mix too, as at power-on: a track left at VOLUME 0, its filter
                                                  * closed, its FX 0 came out of NEW silent) */
         trk[t].cut = T0.cut, trk[t].res = T0.res, trk[t].fx = T0.fx, trk[t].ftype = T0.ftype, trk[t].fpos = T0.fpos;
-        trk[t].warp = trk[t].morph = 0;
+        trk[t].warp = trk[t].morph = trk[t].dist = 0;
         trk[t].hw_x[0] = trk[t].hw_x[1] = trk[t].hw_x[2] = trk[t].hw_x[3] = 0;   /* (1.4: HOWL's LOOP off) */
         fm_builtin(t, T0.p[ENG_FM][0]);
         if (trk[t].eng != T0.eng) {

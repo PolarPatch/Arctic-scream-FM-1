@@ -356,13 +356,24 @@ static volatile int32_t jk_cut[NT];             /* .. a track filter's move, << 
 static int32_t jk_trk(uint32_t t);              /* .. a track's gain, ramped; */
 static void jk_out(int32_t *out, uint32_t n);   /* .. the output's; */
 static void ru_render(int32_t *out, int32_t *rev, uint32_t n);   /* .. RUOHCAT's sounds) */
+/* (2.2.1) HOME's DISTANCE, after FM1 Dark's (cindulasai, GPL-3.0: the idea, written anew): a track pushed back into the
+ * room, one knob. Its dry sound down (to 45 % at the top), more of it into SPACE (+ 64 at the top) and DELAY (+ 32), and
+ * its track filter darker (LP: up to 24 steps down; HP: thinner, half that up), as sound far off loses its top: the sends
+ * and the filter on d squared, so the first half of the knob is subtle. At 0 nothing changes */
+static int32_t dist_sq(uint32_t t) { int32_t d = clamp(trk[t].dist, 0, 127); return d * d; }   /* 0 .. 16129 */
+static int32_t dist_cut(uint32_t t)
+{
+    int32_t c = dist_sq(t) * (24 << 8) / 16129;
+    uint32_t ty = (uint32_t)clamp(trk[t].ftype, 0, NFTYPE - 1);
+    return ty == FT_LP ? -c : ty == FT_HP ? c / 2 : 0;
+}
 static int32_t tf_cs[NT] = {127 << 8, 127 << 8, 127 << 8, 127 << 8}, tf_ic[NT][2];   /* audio: the cutoff now (<< 8),
                                                  * the states */
 static uint8_t tf_on[NT];
 static int32_t tf_tgt(uint32_t t)               /* the track filter's cutoff to glide to (<< 8): CUTOFF, its LFO, DRONE's
                                                  * (drone.c), WARP's (chaos.c), JIEHKKI's (jiehkki.c) */
 {
-    return clamp((lfo_move(t, LD_CUT, clamp(trk[t].cut, 0, 127), 127) << 8) + dr_cut[t] + ch_cut[t] + jk_cut[t] + df_cut_of(t) + (sw_e * 3 >> 4),
+    return clamp((lfo_move(t, LD_CUT, clamp(trk[t].cut, 0, 127), 127) << 8) + dr_cut[t] + ch_cut[t] + jk_cut[t] + df_cut_of(t) + dist_cut(t) + (sw_e * 3 >> 4),
                  0, 127 << 8);                  /* (2.2: SWELL, up to 24 steps open) */
 }
 static int32_t tf_px[NT];                       /* audio: POS's share of the sends taken before the filter, 0 (PRE) ..
@@ -453,9 +464,13 @@ static void mix_tracks(int32_t *out, uint32_t used, uint32_t n)   /* the soundin
             int32_t m = 32767 - clamp(trk[t].spread, 0, 100) * 138;
             g[0] = mulq15(g[0], m), g[1] = mulq15(g[1], m);
         }
-        g[2] = mulq15(lv, pf_held >> PF_ECHO & 1u ? 127 * 258 : fx_send(t, clamp(trk[t].dly, 0, 127)));   /* the sends:
+        if (trk[t].dist > 0) {                  /* (2.2.1: DISTANCE: the dry down, to 45 % at the top) */
+            int32_t m = 32767 - clamp(trk[t].dist, 0, 127) * 142;
+            g[0] = mulq15(g[0], m), g[1] = mulq15(g[1], m);
+        }
+        g[2] = mulq15(lv, pf_held >> PF_ECHO & 1u ? 127 * 258 : fx_send(t, clamp(trk[t].dly + dist_sq(t) * 32 / 16129, 0, 127)));   /* the sends:
                                                  * after LEVEL (ECHO THROW, REV THROW held: full) */
-        g[3] = mulq15(lv, pf_held >> PF_REV & 1u ? 127 * 258 : fx_send(t, lfo_move(t, LD_REV, clamp(trk[t].rev + dr_rev[t] + df_rev[t] + (sw_e >> 9), 0, 127), 127)));   /* (2.2: SWELL, up to + 64) */
+        g[3] = mulq15(lv, pf_held >> PF_REV & 1u ? 127 * 258 : fx_send(t, lfo_move(t, LD_REV, clamp(trk[t].rev + dr_rev[t] + df_rev[t] + dist_sq(t) * 64 / 16129 + (sw_e >> 9), 0, 127), 127)));   /* (2.2: SWELL, up to + 64) */
         g[4] = mulq15(lv, fx_send(t, lfo_move(t, LD_GRAIN, clamp(trk[t].grn, 0, 127), 127)));
         int32_t px0 = tf_px[t], pw = trk[t].fpos ? TF_PX1 : 0;
         int32_t px1 = !(used >> t & 1u) ? pw : px0 < pw ? (px0 + 32 < pw ? px0 + 32 : pw) : (px0 - 32 > pw ? px0 - 32 : pw);
@@ -1578,15 +1593,16 @@ typedef struct {
 } page_t;
 static const page_t PAGES[NPAGE] = {
     {"SOUND", BTN_EDIT, 1, 1, 1, {"", "", "", ""}},   /* (the source's names) */
-    {"SOURCE", BTN_EDIT, 1, 1, 1, {"SOURCE", "LATCH", "", ""}},
+    {"SOURCE", BTN_EDIT, 1, 1, 1, {"SOURCE", "LATCH", "MORPH", ""}},
     {"ENV", BTN_ENV, 1, 1, 1, {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}},
     {"LFO", BTN_LFO, 1, 1, 1, {"RATE", "DEPTH", "DESTINATION", "SHAPE"}},
     {"SCALE", BTN_SEL, 1, 0, 1, {"ROOT", "SCALE", "SUOKNA", ""}},   /* (2.0: the tuning, scale.c; North Sami
                                                  * Šuokŋa: a tone, its sound) */
     {"CHORD", BTN_SEL, 1, 0, 1, {"CHORD TYPE", "VOICING", "", ""}},
     {"SONG", BTN_GLO, 1, 0, 1, {"SECTION", "PATTERN", "REPEATS", "MODE"}},
-    {"HOME", BTN_HOME, 1, 1, 1, {"VOLUME", "CUTOFF", "WARP", "MORPH"}},   /* (the track's: its LEVEL, its filter,
-                                                 * WARP and MORPH (chaos.c); its sound's name in the header) */
+    {"HOME", BTN_HOME, 1, 1, 1, {"VOLUME", "CUTOFF", "WARP", "DISTANCE"}},   /* (the track's: its LEVEL, its filter,
+                                                 * WARP (chaos.c), DISTANCE (2.2.1, after FM1 Dark's: MORPH went to
+                                                 * SOURCE); its sound's name in the header) */
     {"MIXER 1", BTN_HOME, 1, 1, 1, {"LEVEL", "DLY SEND", "REV SEND", "GRAIN SEND"}},
     {"MIXER 2", BTN_HOME, 1, 1, 1, {"PAN", "TYPE", "POS", "RESONANCE"}},   /* (the track filter's TYPE and POS;
                                                  * its RESONANCE, HOME's before 1.3) */
@@ -1686,7 +1702,7 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
     volatile int32_t *const MIX[4] = {&trk[sel].level, &trk[sel].dly, &trk[sel].rev, &trk[sel].grn};
     switch (pg) {
     case PG_SOUND: return &trk[sel].p[sel_eng()][k];
-    case PG_SOURCE: return k == 0u ? &trk[sel].eng : k == 1u ? &trk[sel].latch : 0;
+    case PG_SOURCE: return k == 0u ? &trk[sel].eng : k == 1u ? &trk[sel].latch : k == 2u ? &trk[sel].morph : 0;
     case PG_ENV: return &trk[sel].env[k];
     case PG_ENV2: return k == 0u ? &trk[sel].e_loop : k == 1u ? &trk[sel].e_onset : k == 2u ? &trk[sel].spread :
                          &trk[sel].detune;
@@ -1700,7 +1716,7 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
     case PG_CHORD: return k == 0u ? &trk[sel].ch_type : k == 1u ? &trk[sel].ch_voice : 0;
     case PG_ARP: return k == 0u ? &trk[sel].arp_mode : k == 1u ? &trk[sel].arp_rate : k == 2u ? &trk[sel].arp_oct :
                         &trk[sel].arp_gate;
-    case PG_HOME: return k == 0u ? &trk[sel].level : k == 1u ? &trk[sel].cut : k == 2u ? &trk[sel].warp : &trk[sel].morph;
+    case PG_HOME: return k == 0u ? &trk[sel].level : k == 1u ? &trk[sel].cut : k == 2u ? &trk[sel].warp : &trk[sel].dist;
     case PG_MIX1: return MIX[k];
     case PG_MIX2: return k == 0u ? &trk[sel].pan : k == 1u ? &trk[sel].ftype : k == 2u ? &trk[sel].fpos : &trk[sel].res;
     case PG_FMALGO: return k == 0u ? &trk[sel].fm_alg : k == 1u ? &trk[sel].fm_fb : k == 2u ? &fm_op :
@@ -1751,7 +1767,7 @@ static const char *knob_name(uint32_t pg, uint32_t k) { return pg == PG_SOUND ? 
 static int32_t knob_max(uint32_t pg, uint32_t k)
 {
     static const int32_t GRID_MAX[4] = {127, 100, 4, SEQ_N}, PATT_MAX[4] = {SEQ_N, 7, 127, SEQ_NMODE - 1};
-    return pg == PG_SOUND ? sel_engine()->max[k] : pg == PG_SOURCE ? (k ? 1 : (int32_t)NENG - 1) :
+    return pg == PG_SOUND ? sel_engine()->max[k] : pg == PG_SOURCE ? (k == 2u ? 127 : k ? 1 : (int32_t)NENG - 1) :
            pg == PG_GRID ? GRID_MAX[k] : pg == PG_PATTERN ? PATT_MAX[k] :
            pg == PG_SOUNDS ? (k == 0u ? SND_N - 1 : k == 1u ? NCAT - 1 : k == 2u ? (int32_t)NENG : 2) :
            pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k == 2u ? NTUNING - 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
@@ -1857,6 +1873,7 @@ static void knob_text(uint32_t pg, uint32_t k, char *s)   /* knob k's value on p
     case PG_SOURCE:
         if (k == 0u) put_s(s, sel_engine()->name);
         else if (k == 1u) put_s(s, v ? "ON" : "OFF");
+        else if (k == 2u) put_pc(s, v);
         return;
     case PG_ENV:                                /* (as env_coef: ms, Q16) */
         v = clamp(v, 0, 127);
@@ -2582,15 +2599,15 @@ static void fx_send_on(uint32_t pg)
     hd_until = fm1_ms + 1500u;
 }
 /* HOME's KNOB k + 1 turned: what it changed in the header ~1.5 s ("T2 VOL 090", "T2 CUTOFF 824", "T2 CUTOFF 2.4K",
- * "T2 WARP 040", "T2 MORPH 100"; then the track and its sound again): its slabs show the four tracks */
+ * "T2 WARP 040", "T2 DIST 100"; then the track and its sound again): its slabs show the four tracks */
 static void home_say(uint32_t k)
 {
-    static const char *const W[4] = {" VOL ", " CUTOFF ", " WARP ", " MORPH "};
+    static const char *const W[4] = {" VOL ", " CUTOFF ", " WARP ", " DIST "};
     char *e = put_s(put_u(put_s(hd_msg, "T"), sel + 1u), W[k & 3u]);
     if (k == 1u)
         hz_text(e, trk[sel].cut, trk[sel].ftype);
     else {
-        uint32_t v = (uint32_t)clamp(k == 2u ? trk[sel].warp : k == 3u ? trk[sel].morph : trk[sel].level, 0, 127);
+        uint32_t v = (uint32_t)clamp(k == 2u ? trk[sel].warp : k == 3u ? trk[sel].dist : trk[sel].level, 0, 127);
         v = (v * 100u + 63u) / 127u;
         e[0] = (char)('0' + v / 100u), e[1] = (char)('0' + v / 10u % 10u), e[2] = (char)('0' + v % 10u), e[3] = 0;
     }
@@ -2880,6 +2897,29 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
             for (i = 0; i < SEQ_N; i++) step_off(&P->st[i]);
     }
     if (D->say) put_s(put_s(m, "DEMO "), D->name), hd_say(m);
+}
+
+/* (2.2.1, after FM1 Dark's PLAY, which plays at once) PLAY with nothing to sequence (no song, no DEMO part to write, the
+ * four tracks' patterns empty, CLOCK INT: no transport to share) starts JIEHKKI, a piece that plays itself, as LFO three times and START would; PLAY
+ * again stops it. A piece started there is the LED's too. Started on JIEHKKI's page (or ALWAYS), PLAY is as ever */
+static uint8_t pl_piece;                        /* (the piece PLAY started) */
+static int pl_jk(uint32_t base)                 /* main loop, PLAY pressed: 1 if it went to JIEHKKI */
+{
+    uint32_t t, i;
+    const dmo_t *D = dmo_of(sel);
+    (void)base;
+    if (pl_piece && jk_go == 1) { jk_go = 0, pl_piece = 0; hd_say("PIECE STOPPED"); return 1; }
+    pl_piece = 0;
+    if (playing || song_mode != SM_OFF || jk_go || ck_mode != CK_INT || ck_ext || (D && dmo_left(sel, &seq[sel].pat[clamp(seq[sel].cur, 0, SEQ_NPAT - 1)])))
+        return 0;
+    for (t = 0; t < NT; t++) {
+        const seq_pat_t *P = &seq[t].pat[clamp(seq[t].cur, 0, SEQ_NPAT - 1)];
+        for (i = 0; i < SEQ_N; i++)
+            if (P->st[i].note) return 0;
+    }
+    jk_go = 1, pl_piece = 1;
+    hd_say("JIEHKKI: A PIECE");
+    return 1;
 }
 
 /* (2.0) ACCIDENT: EDIT held + E4, F4 or G4: two or three of the selected track's settings moved at random, a little,
@@ -3241,6 +3281,7 @@ static void app_step(void)                      /* one pass of the main loop: on
     ck_slot = (uint32_t)slot_cur & 3u;          /* (a MIDI clock's START plays the slot in use) */
     if (ck_trans != ck_seen) ck_seen = ck_trans, playing = seq_on;   /* (its START / STOP: PLAY follows) */
     if (song_end) song_end = 0, playing = 0;   /* (a SONG played out: stopped) */
+    if (b & (1u << BTN_PLAY) && pl_jk(base)) b &= ~(1u << BTN_PLAY);   /* (2.2.1) nothing to sequence: a piece */
     if (b & (1u << BTN_PLAY)) {                 /* PLAY/STOP: all four tracks' sequences (a song: song.c) */
         playing ^= 1u;
         if (playing) dmo_play(base);                /* (2.1.6: an empty track with a DEMO sound: its part) */
@@ -3525,7 +3566,8 @@ static void app_step(void)                      /* one pass of the main loop: on
     led_set(BTN_OCT_UP, set.oct > 0);
     for (k = 0; k < 14u; k++)                   /* the button whose page is open */
         if (BTN_PAGES >> k & 1u) led_set(k, PAGES[page].btn == k);
-    led_set(BTN_PLAY, playing);
+    if (pl_piece && jk_go != 1) pl_piece = 0;  /* (the piece ended, or turned off on its page) */
+    led_set(BTN_PLAY, playing || pl_piece);
     led_set(BTN_REC, rec || song_rec);
 
     jk_tick(fm1_ms, t_touch - t_hand < 0x80000000u ? t_touch : t_hand);   /* (2.0) JIEHKKI, RUOHCAT */
@@ -3594,7 +3636,8 @@ static void app_step(void)                      /* one pass of the main loop: on
                                              * the sequencer plays), the slots' checks */
 
     {                                           /* (a save waits for silence: since when) */
-        uint32_t w = !playing && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);
+        uint32_t w = !playing && !pl_piece && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);   /* (2.2.1: a piece
+                                                 * PLAY started, as the sequencer) */
         if (w && !sv_wait) sv_said = fm1_ms;
         sv_wait = w;
     }

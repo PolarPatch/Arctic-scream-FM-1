@@ -62,6 +62,8 @@ python3 tests/mono_test.py build/host/arctic
 python3 tests/drone_test.py build/host/arctic
 # (2.2) Luovos boazu's CELL: the anchor, its generators woken by the notes after it (tests/cell_test.py)
 python3 tests/cell_test.py build/host/arctic
+# (2.2.1) PLAY with nothing to sequence: a piece (JIEHKKI); again: stopped (tests/play_piece_test.py)
+python3 tests/play_piece_test.py build/host/arctic
 # LATCH: every factory sound, SYSTEM 3 both ways, EDIT, SEL + OCT+, slots, the project, PHYS (tests/latch_test.py)
 python3 tests/latch_test.py build/host/arctic
 # (2.1.7) SUSTAIN: CC 64 in holds the notes let go (tests/sustain_test.py)

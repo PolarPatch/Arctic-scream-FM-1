@@ -74,11 +74,13 @@ typedef struct {
                                                  * (32 bars) (drone.c) */
     volatile int32_t ftype, fpos;               /* MIXER 2: the track filter's TYPE (FT_: LP, HP, BP), POS (0 PRE:
                                                  * the sends hear it filtered; 1 POST: only the dry sound filtered) */
-    volatile int32_t warp, morph;               /* HOME: WARP, MORPH 0..127 (chaos.c) */
+    volatile int32_t warp, morph;               /* HOME: WARP; SOURCE (2.2.1; HOME before): MORPH 0..127 (chaos.c) */
     volatile int32_t hw_x[4];                   /* (Arctic Scream 1.4) Holvut's LOOP page: GATE, BLOOM, LOW CUT, EXCITE
                                                  * 0..127 (howl.c; 0: as before it) */
     volatile int32_t e_loop, e_onset, spread, detune;   /* (2.2) ENV 2: LOOP (EL_), ONSET 0..100 (x 80 ms), SPREAD,
                                                  * DETUNE 0..100 % (the voice steps); 0: as before them */
+    volatile int32_t dist;                      /* (2.2.1) HOME: DISTANCE 0..127 (arctic.c dist_*; last: TRK_DEF's
+                                                 * 0) */
 } track_t;
 enum { EL_OFF, EL_PULSE, EL_BREATHE, NELOOP };
 static const char *const EL_NAME[NELOOP] = {"OFF", "PULSE", "BREATHE"};   /* (2.2) ENV 2's LOOP: PULSE (after Adrift's A-D: up over ATTACK, down

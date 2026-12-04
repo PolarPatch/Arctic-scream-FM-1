@@ -72,11 +72,12 @@ Each track's wave glows on HOME as it plays, under a starry sky. The header show
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 |---|---|---|---|
-| VOLUME | CUTOFF | WARP | MORPH |
+| VOLUME | CUTOFF | WARP | DISTANCE |
 
 - **CUTOFF:** the track filter at the end of the track, for every source (its RESONANCE is on MIXER 2).
 - **WARP:** eight layers that come in one after another as you turn it, so the sound grows smoothly from still to wild: the voices drift apart like a choir; the filter breathes open; the source's knobs wander; the source is pushed the way DRONE's storm pushes it; a slow vibrato; more resonance and wider sweeps; the voices pull far apart and wander faster; at the top a tape's flutter and a sagging pitch. Nothing jumps and nothing goes silent.
-- **MORPH:** one knob through all four of the source's knobs at once (on PHYS: STRUCTURE, DAMP and BOW; the stepped ones, such as MODEL, stay as set), on a path of its own for each track and source, always the same, with a slow wandering around it that grows as you turn it up. At 0 the sound is as set.
+- **DISTANCE (new in 2.2.1):** pushes the track back into the room. Its direct sound goes down (to 45 % at the top), more of it goes into SPACE and DELAY, and its filter grows darker, as a sound far off loses its top. The first half of the knob is subtle, the second half moves it far away. At 0 nothing changes. Saved with the project. (After FM1 Dark's Distance.)
+- **MORPH** has moved to the SOURCE page (EDIT), KNOB 3.
 - While WARP or MORPH is up, the track's level is held where it was, so neither makes it suddenly louder or quieter; both sit on top of the knobs (the knobs themselves never move) and are saved with the project.
 
 **A picture for every sound (new in 2.1).** Turn PRESETS and HOME shows the sound's picture for a moment (2.1: the
@@ -139,7 +140,7 @@ level. (After TheGrizard's After Images and its DRIFT; written anew for Arctic S
 |---|---|
 | <img src="docs/manual/screens/holvut.png" alt="Holvut's SOUND page: the loop howling" width="320"> | <img src="docs/manual/screens/source.png" alt="The SOURCE page" width="320"> |
 
-**SOURCE:** KNOB 1 picks the source, KNOB 2 sets LATCH.
+**SOURCE:** KNOB 1 picks the source, KNOB 2 sets LATCH, KNOB 3 is **MORPH** (on HOME before 2.2.1): one knob through all four of the source's knobs at once (on PHYS: STRUCTURE, DAMP and BOW; the stepped ones, such as MODEL, stay as set), on a path of its own for each track and source, always the same, with a slow wandering around it that grows as you turn it up. At 0 the sound is as set.
 
 | Source | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 | What it is |
 |---|---|---|---|---|---|
@@ -342,6 +343,10 @@ North Sami names.
 
 **Press LFO a third time.** *Jiehkki* is North Sami for "glacier". Set how long, turn START on, and the FM-1 plays a
 whole piece by itself, moving as slowly as a glacier, and then dies out.
+
+**Or just press PLAY (new in 2.2.1).** With nothing in the sequencer (all four patterns empty, no song, CLOCK INT),
+PLAY starts a piece with the settings here and lights up; PLAY again stops it. With notes in a pattern, or following
+a clock or Link, PLAY plays the sequencer as ever.
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 |---|---|---|---|

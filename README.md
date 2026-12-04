@@ -23,6 +23,36 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
 
 ---
 
+## Your first minute
+
+1. **Press PLAY.** The FM-1 starts a piece that plays itself: a low drone on ICE WRAITH, the other tracks coming in one
+   after another, everything moving slowly. Press PLAY again to stop it; the tails fade out.
+2. **Hold a key, then let go.** It keeps sounding (LATCH). Feed it a fifth or an octave; a minor second for tension.
+3. **Make it yours on HOME.** **WARP** takes the sound from still to wild, **DISTANCE** pushes it far back into the
+   room, **CUTOFF** darkens it. Turn **PRESETS** for another of the 28 drones.
+
+## Four knobs on HOME
+
+| Knob | What you hear |
+|---|---|
+| **VOLUME** | The track's level. |
+| **CUTOFF** | From dark and muffled to open. |
+| **WARP** | From still to wild: the voices drift apart, the filter breathes, at the top a tape's flutter. |
+| **DISTANCE** | From close to far away: less direct sound, more SPACE and DELAY, a darker top. |
+
+## Go deeper when you want to
+
+| Button | Shape this |
+|---|---|
+| **LFO** twice: **DRONE** | BORGA lets a held sound drift by itself, STOARBMA raises a storm over it. |
+| **LFO** three times: **JIEHKKI** | How long the piece plays (5 minutes to all night) and how much it moves. |
+| **LFO** five times: **JAHKI** | The eight Sami seasons turning under the music. |
+| **HOME** four times: **DRIFT** | The mix rearranging itself, the tracks wandering through the stereo field. |
+| **EDIT** | The source's four knobs; on SOURCE, MORPH turns them all at once. |
+| **FX** | TAPE, GRAIN, DELAY, SPACE, AIR: the long dark effects. |
+
+The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.github.io/Arctic-scream-FM-1/cheatsheet.html) fits on one page.
+
 ## What's new
 
 - **Howl/Holvut, a feedback-loop sound source.** (*Holvut* is North Sami for to howl.) It is inspired by the Synthux Audrey II and written from scratch for the FM-1. A string and a resonant body sit inside a loop with saturation, filters and diffusion.
@@ -41,6 +71,10 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
     FM-1s look as before. Found by Jake Handy (h1), written up in Dinghy.
   - **m-flasher finds it:** the FM-1 now shows on USB as **Arctic Scream FM-1**, so m-flasher and other tools
     that look for an FM-1 by name find it and can switch it to download mode.
+  - **PLAY plays at once:** with nothing in the sequencer, PLAY starts JIEHKKI, a piece that plays itself; PLAY again
+    stops it. With notes in a pattern, or a clock or Link to follow, PLAY is the sequencer as ever. (After FM1 Dark.)
+  - **DISTANCE on HOME:** KNOB 4 pushes the track back into the room: less direct sound, more SPACE and DELAY, a darker
+    top. MORPH moved to EDIT's SOURCE page. (After FM1 Dark's Distance.)
   - **A drone machine through and through:** 15 factory sounds of the plucked, struck and played kind are gone
     (SNOW VEIL, LICHEN, SNOWDRIFT, ARCTIC HUM, ICE BELL, CRYSTAL HARP, the strings and brass but SVALBARD CELLO,
     SIGNAL FLARE, and the voices but AURORA CHOIR). 28 are left, each one a sound that holds; their pictures went with

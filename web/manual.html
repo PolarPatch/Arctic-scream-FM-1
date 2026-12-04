@@ -203,7 +203,7 @@ C("02", "HOME and the mixers", "var(--aurora)",
     ["VOLUME", "The selected track's level (MUTE when muted).", "0–100 %"],
     ["CUTOFF", "The track filter's cutoff (MIXER 2's TYPE), for every source.", "~30 Hz – OPEN"],
     ["WARP", "Eight layers of motion that come in one after another: the voices drift apart, the filter breathes, the knobs wander, the storm pushes, vibrato, resonance, wide drift, at the top flutter and a sagging pitch. Smooth from still to wild; the level held.", "0–100 %"],
-    ["MORPH", "One knob through all four of the source's knobs at once (the stepped ones, such as MODEL, stay), on a path of its own, wandering a little around it. At 0 the sound is as set.", "0–100 %"]).concat([
+    ["DISTANCE", "Pushes the track back into the room: its direct sound down, more of it into SPACE and DELAY, its filter darker. Subtle in the first half, far away at the top. At 0 nothing changes.", "0–100 %"]).concat([
     ["SELECT", "The tempo (following a MIDI clock: EXT and its tempo).", "20–300 BPM"]])),
   P("MIXER 1", "Tap HOME twice", "mixer", K(
     ["LEVEL", "The track's level.", "0–100 %"],
@@ -225,7 +225,8 @@ C("03", "Sources: EDIT", "var(--violet)",
   "EDIT opens the track's SOUND page, the source's four knobs, then SOURCE (a Holvut track has LOOP between them). Nine sources, each with its own picture.", [
   P("SOURCE", "Tap EDIT twice (Holvut: three times)", "source", K(
     ["SOURCE", "Picks the track's source.", "VA, FM, SAMPLE, VOICE, WHEEL, PHYS, PHASE, Holvut, Biegga, Jiekna, Luovos boazu"],
-    ["LATCH", "Holds the notes: a key starts its note, the same key again stops it.", "OFF / ON"], ["", "", ""], ["", "", ""])),
+    ["LATCH", "Holds the notes: a key starts its note, the same key again stops it.", "OFF / ON"],
+    ["MORPH", "One knob through all four of the source's knobs at once (the stepped ones, such as MODEL, stay), on a path of its own, wandering a little around it. At 0 the sound is as set. (On HOME before 2.2.1.)", "0–100 %"], ["", "", ""])),
   P("Holvut, the feedback voice", "EDIT, source Holvut", "holvut", K(
     ["FEEDBACK", "Wakes the loop. Below the threshold it sleeps (THE LOOP: ASLEEP); past ~2/3 it grows out of silence and howls by itself (HOWLING). Its last steps (120–127) overblow: the howl leaps up the overtones.", "0–100 %"],
     ["BODY", "Bends it: the resonant body, ~1 to ~92 ms. Past 100 slow beating howls, past 115 slow pulses.", "0–100 %"],

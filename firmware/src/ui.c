@@ -358,6 +358,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         ui_3(S->val, ui_pc(v));
         return;
     case PG_SOURCE:
+        if (k == 2u) { ui_3(S->val, ui_pc(v)); return; }   /* (2.2.1) MORPH */
         put_s(S->val, k ? (v ? "ON" : "OFF") : ENGINES[clamp(v, 0, NENG - 1)]->name);
         for (char *c = S->val; !k && *c; c++)   /* (2.1.6: "Luovos boazu" in the knob: "Luovos") */
             if (*c == ' ') { *c = 0; break; }
@@ -500,7 +501,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         return;
     case PG_HOME:                               /* the selected track's, as the knobs (Arctic Scream p0larpatch;
                                                  * showed the four tracks' LEVELs here): VOLUME (MUTE), CUTOFF ("OPEN",
-                                                 * "2.4K", "450"), WARP, MORPH */
+                                                 * "2.4K", "450"), WARP, DISTANCE (2.2.1; MORPH before) */
         if (k == 0u && (trk_quiet >> sel & 1u)) { put_s(S->val, "MUTE"); S->dim = 1; return; }
         if (k == 1u) {
             uint32_t hz = CUTOFF_HZ[clamp(v, 0, 127)];
@@ -1544,6 +1545,12 @@ static void pic_source(void)                    /* the nine sources, the track's
     ui_text(140, 60, "LATCH", 1, UI_M);
     ui_rect(140, 74, 64, 24, trk[sel].latch ? ui_acc : UI_D);
     ui_text(140 + (trk[sel].latch ? 16 : 8), 78, trk[sel].latch ? "ON" : "OFF", 2, trk[sel].latch ? UI_K : UI_L);
+    {                                           /* (2.2.1) MORPH, from HOME: a bar */
+        int32_t m = clamp(trk[sel].morph, 0, 127);
+        ui_text(140, 112, "MORPH", 1, UI_M);
+        ui_rect(140, 126, 64, 6, UI_D);
+        if (m) ui_rect(140, 126, 1 + m * 63 / 127, 6, ui_acc);
+    }
 }
 
 static void pic_env(void)                       /* Env: the shape of the track's ATTACK, DECAY, SUSTAIN, RELEASE as a
