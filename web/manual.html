@@ -171,22 +171,23 @@ C("00", "How to read this manual", "var(--ice)",
     <li><b>A + B</b>: hold A, then press B.</li>
     <li><b>Keys from F2:</b> everything sits an octave down, for drones. <b>White keys 1–8</b> are counted from the left (F2, G2, A2, B2, C3, D3, E3, F3); the black keys from <b>F#2</b>.</li>
     <li><b>T1–T4:</b> the four tracks. Turn ALGORITHM to pick one; most pages show the selected track.</li>
-    <li>${NEW} marks what is new since 1.5, up to 2.0.</li></ul>`),
+    <li>${NEW} marks what is new since 1.5.</li></ul>`),
   P("Arctic Scream p0larpatch", "by PolarPatch", "", [], [], `<div class="about"><img src="polarpatch-logo.png" alt="PolarPatch">
     <div><p>A drone firmware for the M-VAVE FM-1: four tracks, nine sources, long dark effects, a 64-step sequencer, chords, an arpeggiator and song mode, with its own feedback voice, Holvut, that wakes on its own and screams, and JIEHKKI, a whole piece it plays by itself.</p>
     <p>Free and open source (GPL-3.0). Try it in your browser first: the demo, the editor and the cheat sheet are at <a href="https://polarpatch.github.io/Arctic-scream-FM-1/">polarpatch.github.io/Arctic-scream-FM-1</a>.</p></div></div>`)]),
 
 C("01", "Getting around", "var(--ice)",
-  "Four tracks play together and share six voices. The buttons open the pages, the four knobs set the four tiles at the bottom of the screen, and these controls work everywhere. Every track starts with ICE WRAITH: press a low key and let it howl.", [
+  "Four tracks play together and share six voices. The buttons open the pages, the four knobs set the four tiles at the bottom of the screen, and these controls work everywhere. Every track starts with ICE WRAITH: press a low key and let it howl, or just press PLAY.", [
   P("Every page", "No button needed", "", [
     ["ALGORITHM", "Picks the track. Every page shows that track.", "T1–T4"],
-    ["PRESETS", "Loads the next or previous sound into the track (factory first, then yours). On the sequencer pages: the tempo.", "38 factory + 64 yours"],
+    ["PRESETS", "Loads the next or previous sound into the track (factory first, then yours). On the sequencer pages: the tempo.", "28 factory + 64 yours"],
     ["SELECT", "On HOME: the tempo. On the sequencer: the cursor.", "20–300 BPM"],
     ["MASTER", "Volume.", ""],
     ["OCT− / OCT+", "Octave down and up. In the save menus: back and confirm.", ""],
     ["Keys", "Play the selected track, snapped to the SCALE (chord mode: its chord; ARP on: arpeggiated).", "F2 and up"],
     ["LATCH ON: keys", "A key starts its note, the same key again stops it.", ""],
     ["PLAY", "Starts and stops all four sequences (following a MIDI clock: at its next pulse).", ""],
+    ["PLAY from power-on " + NEW, "With the tracks as at power-on and nothing in the sequencer, PLAY puts SARVVIS, GODDI, LUOVOS and EALLU on T1–T4 and plays the selected track's DEMO (T1: four slow chords). Turn ALGORITHM to another track and press PLAY for its own. A track with a sound but no DEMO starts JIEHKKI's piece instead; PLAY again stops it. Your own sounds and notes are never replaced.", ""],
     ["REC", "Record on or off. On SONG: arms song recording.", ""],
     ["REC: hold ~1 s", "Clears the selected track's pattern (undoable).", ""],
     ["REC held + a knob " + NEW, "MOTION: the knob's move is taken until you let go of REC, then plays by itself, over and over. Four lanes; REC + OCT− clears the track's.", "up to 2 min"],
