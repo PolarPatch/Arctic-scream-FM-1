@@ -104,7 +104,7 @@ footer p { margin: 4px 0; }
 
 /* print: A4, dark, a chapter a page, the page's number at the foot */
 @page { size: A4; margin: 13mm 12mm 15mm; background: #060410;
-        @bottom-center { content: "ARCTIC SCREAM 2.0 · VISUAL MANUAL · " counter(page); color: #45606e;
+        @bottom-center { content: "ARCTIC SCREAM 2.2.1 · VISUAL MANUAL · " counter(page); color: #45606e;
                          font: 7pt system-ui, sans-serif; letter-spacing: .08em; } }
 @page :first { @bottom-center { content: none; } }
 @media print {
@@ -141,7 +141,7 @@ footer p { margin: 4px 0; }
     <div class="shots" aria-hidden="true"><img src="screens/holvut.png" alt=""><img src="screens/drone.png" alt=""><img src="screens/voice.png" alt=""><img src="screens/space.png" alt=""></div>
     <div class="shots" aria-hidden="true"><img src="screens/env.png" alt=""><img src="screens/scale.png" alt=""><img src="screens/master.png" alt=""><img src="screens/perform.png" alt=""></div>
   </div>
-  <div class="sub">VISUAL MANUAL · 2.0<br>FOR THE M-VAVE FM-1</div>
+  <div class="sub">VISUAL MANUAL · 2.2.1<br>FOR THE M-VAVE FM-1</div>
   <p class="small">Dark ambient drones and feedback screams from the arctic tundra. Unofficial firmware by PolarPatch, free and open source (GPL-3.0); not made or endorsed by M-VAVE. Install at your own risk.</p>
 </section>
 
@@ -165,6 +165,10 @@ const keys = (ks) => '<div class="keys">' + ks.map(([k, v]) => `<div><b>${k}</b>
 const BOOK = [
 C("00", "How to read this manual", "var(--ice)",
   "Every page of Arctic Scream is shown as the FM-1's screen shows it, taken from the firmware itself, with a table of what its knobs and buttons do. The four tiles along the bottom of the screen always belong to KNOB 1–4, left to right, each in its colour.", [
+  P("Quick start: sound in ten seconds", "No reading needed", "", [], [], `<ul class="how">
+    <li><b>Press PLAY.</b> Straight after power-on the four tracks get deep drones and T1 plays a short demo, four slow chords. PLAY again stops it.</li>
+    <li><b>Or press LFO twice</b> (the DRONE page) and <b>tap a low key</b>. The note keeps sounding by itself (LATCH) and drifts; KNOB 2, STOARBMA, raises the storm. The same key again lets it go.</li>
+    <li><b>Turn PRESETS</b> for another sound, <b>MASTER</b> for the volume. Nothing to hear? Turn MASTER up.</li></ul>`),
   P("Words used here", "", "", [], [], `<ul class="how">
     <li><b>Tap</b> a button: open its page. Tap again: its next page.</li>
     <li><b>Hold</b> a button: its second job (written as <i>hold</i>).</li>
