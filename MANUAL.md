@@ -80,9 +80,8 @@ Each track's wave glows on HOME as it plays, under a starry sky. The header show
 - While WARP or MORPH is up, the track's level is held where it was, so neither makes it suddenly louder or quieter; both sit on top of the knobs (the knobs themselves never move) and are saved with the project.
 
 **A picture for every sound (new in 2.1).** Turn PRESETS and HOME shows the sound's picture for a moment (2.1: the
-picture alone, the name is in the header). From 2.1 each of the 38 factory sounds has a picture of its own: the aurora
-for POLAR NIGHT, a spruce forest in falling snow for SNOW VEIL, a fjord for DEEP FJORD, a wooden chapel and its bell for
-ICE BELL, painted houses under the mountain for SVALBARD CELLO, three standing stones for III, and so on. Your own
+picture alone, the name is in the header). Each of the 28 factory sounds has a picture of its own: the aurora
+for POLAR NIGHT, a fjord for DEEP FJORD, a glacier for GLACIER PAD, painted houses under the mountain for SVALBARD CELLO, three standing stones for III, and so on. Your own
 sounds show their category's. With **PICTURE** on SYSTEM 3 set to `SKY`, the selected
 track's picture stays on HOME as its sky, dimmed under the waves; `OFF` shows none.
 

@@ -1009,7 +1009,8 @@ static int pick_voice(uint32_t t, uint32_t note, uint32_t *v, int more)   /* (2.
 /* GENERATE on two tracks or more (heard ones): each generating track has a share of the voices the others leave
  * (the tracks not generating: their notes and releases, as ever), the first ones the odd ones over; a generated note
  * takes its own release of the note, else (the track under its share) an idle voice, else its track's own quietest
- * voice let go (the oldest note it replaces): never another track's (none: not played); a generated chord, its share's
+ * voice let go (the oldest note it replaces), else (2.2.1, under its share) the quietest release of a track over its
+ * share: never a voice of a track within its share (none: not played); a generated chord, its share's
  * notes at most (the root first). One track generating, the keys, the sequencer, the arp: the voice rule as ever */
 static volatile uint32_t gen_on;                /* (seq.c's: bit t, track t generates) */
 static uint32_t gen_took, gen_short;            /* (tests/probe.c: generated notes that took another track's voice, chord
@@ -1038,6 +1039,15 @@ static int gen_pick(uint32_t t, uint32_t note, uint32_t *v)   /* a generated not
             if (!voice_latched(w) && voice_idle(w)) { *v = w; return 1; }
     for (w = 0; w < NV; w++)                    /* (its own quietest let go: a release, or one just let go) */
         if (!voice_latched(w) && !voice_idle(w) && vc[w].trk == t && voice_level(w) < lv) lv = voice_level(w), best = w;
+    if (best < NV) { *v = best; return 1; }
+    if (trk_voices(t, 0) < gen_share(t))        /* (2.2.1: none of its own, under its share, no voice idle: the quietest
+                                                 * release of a track over its share; the long tails of a drone machine
+                                                 * starved a track of its share before) */
+        for (w = 0; w < NV; w++) {
+            uint32_t u = vc[w].trk;
+            if (!voice_latched(w) && !voice_idle(w) && !vc[w].want_on && u != t && u < NT &&
+                trk_voices(u, 0) > gen_share(u) && voice_level(w) < lv) lv = voice_level(w), best = w;
+        }
     if (best < NV) { *v = best; return 1; }
     return 0;
 }
@@ -1154,7 +1164,9 @@ static void note_on(uint32_t t, uint32_t id, uint32_t note, uint32_t src, int ec
             gen_short += src == SRC_GEN;
             continue;
         }
-        if (src == SRC_GEN && i >= no && !voice_idle(v) && vc[v].trk != t) gen_took++;
+        if (src == SRC_GEN && i >= no && !voice_idle(v) && vc[v].trk != t &&
+            !(vc[v].trk < NT && trk_voices(vc[v].trk, 0) > gen_share(vc[v].trk))) gen_took++;   /* (a release of a track
+                                                 * over its share: its own again, not taken) */
         voice_start(v, t, ns[i]);
         if (mo_seq && src != SRC_KEY && !out_twin(NV, t, ns[i])) ec_put(0x90, t, ns[i] | EC_SEQ);
         lat_note[nlat] = ns[i];

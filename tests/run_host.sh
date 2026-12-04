@@ -94,5 +94,5 @@ python3 tests/reader_test.py build/host/arctic
 python3 tests/panel_out_test.py build/host/arctic
 # (2.1.5) SCREEN MIRROR: the screen for an app, row by row, as the screen is, however slow USB (tests/mirror_test.py)
 python3 tests/mirror_test.py build/host/arctic
-# (2.2) the 43 factory sounds as they were (tests/sound_prints.py; a meant change: --golden)
+# (2.2) the 28 factory sounds as they were (tests/sound_prints.py; a meant change: --golden)
 python3 tests/sound_prints.py

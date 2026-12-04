@@ -28,15 +28,9 @@ CATS = ["glacier", "tundra_aurora", "icicles", "hut", "flare", "glacier", "blowi
 #     ORGAN KEYS BASS TEXTURE VOICE OTHER
 SOUNDS = {                                      # (2.2: each factory sound a picture of its own)
     "fjord": ["DEEP FJORD", "MANDALORIA"], "whiteout": ["WHITEOUT"], "midnight_sun": ["MIDNIGHT SUN"],
-    "ice_cave": ["POLAR HOWL"], "station": ["DEAD SIGNAL"], "under_ice": ["UNDER THE ICE"], "iceberg": ["ICEBERG GONG"],
-    "lighthouse": ["FOG HORN"], "vidda": ["BIEGGA"], "flare": ["SIGNAL FLARE"], "blowing": ["WIND OVER ICE"],
-    "tundra_aurora": ["POLAR NIGHT"], "glacier": ["GLACIER PAD"], "icicles": ["BOWED ICICLE"],
-    "voices": ["TUNDRA VOICES"], "hut": ["ARCTIC HUM"],
-    "snow_veil": ["SNOW VEIL"], "lichen": ["LICHEN"], "snowdrift": ["SNOWDRIFT"], "permafrost": ["PERMAFROST"],
-    "cracking_ice": ["CRACKING ICE"], "solar_wind": ["SOLAR WIND"], "ice_bell": ["ICE BELL"],
-    "crystal_harp": ["CRYSTAL HARP"], "aurora_choir": ["AURORA CHOIR"], "blizzard_breath": ["BLIZZARD BREATH"],
-    "northern_call": ["NORTHERN CALL"], "empty_horizon": ["EMPTY HORIZON"], "tundra_strings": ["TUNDRA STRINGS"],
-    "icebreaker": ["ICEBREAKER"], "svalbard_cello": ["SVALBARD CELLO"], "north_strings": ["NORTH STRINGS"],
+    "ice_cave": ["POLAR HOWL"], "station": ["DEAD SIGNAL"], "under_ice": ["UNDER THE ICE"], "iceberg": ["ICEBERG GONG"], "vidda": ["BIEGGA"], "blowing": ["WIND OVER ICE"],
+    "tundra_aurora": ["POLAR NIGHT"], "glacier": ["GLACIER PAD"], "icicles": ["BOWED ICICLE"], "permafrost": ["PERMAFROST"],
+    "cracking_ice": ["CRACKING ICE"], "solar_wind": ["SOLAR WIND"], "aurora_choir": ["AURORA CHOIR"], "svalbard_cello": ["SVALBARD CELLO"],
     "riddu": ["RIDDU"], "wendigo": ["WENDIGO"], "frozen_scream": ["FROZEN SCREAM"], "polar_still": ["POLAR STILL"],
     "iii": ["III"], "ice_wraith": ["ICE WRAITH"],
 }
@@ -222,6 +216,8 @@ def rgb565(c):
 
 def main():
     names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith(".png"))
+    names = [n for n in names if n in set(CATS) | set(SOUNDS)]   # (2.2.1: only the pictures shown, the rest kept as
+    # drawings: the sounds that had them are gone)
     for n in set(CATS) | set(SOUNDS):
         if n not in names:
             sys.exit("gen_pictures: no assets/pictures/%s.png (tools/draw_pictures.py draws it)" % n)

@@ -41,6 +41,11 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
     FM-1s look as before. Found by Jake Handy (h1), written up in Dinghy.
   - **m-flasher finds it:** the FM-1 now shows on USB as **Arctic Scream FM-1**, so m-flasher and other tools
     that look for an FM-1 by name find it and can switch it to download mode.
+  - **A drone machine through and through:** 15 factory sounds of the plucked, struck and played kind are gone
+    (SNOW VEIL, LICHEN, SNOWDRIFT, ARCTIC HUM, ICE BELL, CRYSTAL HARP, the strings and brass but SVALBARD CELLO,
+    SIGNAL FLARE, and the voices but AURORA CHOIR). 28 are left, each one a sound that holds; their pictures went with
+    them (42 KB). And with four tracks generating, a track whose share was filled by another's long release tails now
+    gets its voice back.
   - **The screen, big:** no more flashing on the FM-1 and less lag in the app while the screen is mirrored. And
     [FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror)'s **Big Knobs** and **Key Lights** work: turn the
     knobs, set MASTER and press the buttons and keys from the app, and see the FM-1's lit keys and buttons big.
@@ -175,7 +180,7 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
   - The track defaults are darker.
   - The knobs on HOME, EDIT and LFO all audibly change the sound from the start.
   - HOME's knobs set the selected track's VOLUME and CUTOFF, and two that twist it: **WARP** (eight layers of motion, from a still sound to a wild one, smoothly) and **MORPH** (one knob through all four of the source's knobs at once, never quite still).
-- **38 factory sounds** with arctic names, such as POLAR NIGHT, PERMAFROST, SVALBARD CELLO, POLAR STILL and BIEGGA.
+- **28 factory sounds**, all of them drones that hold, with arctic names, such as ICE WRAITH, POLAR STILL, EALLU, POLAR NIGHT and BIEGGA.
 - **A new look:**
   - an arctic cyberpunk palette from PolarPatch's BlueWatch;
   - waveforms that glow on HOME;
