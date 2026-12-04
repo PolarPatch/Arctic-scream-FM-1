@@ -25,8 +25,9 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
 
 ## Your first minute
 
-1. **Press PLAY.** The FM-1 starts a piece that plays itself: a low drone, a breathing choir, a pad and a bowed voice on
-   top, coming in one after another, everything moving slowly. Press PLAY again to stop it; the tails fade out.
+1. **Press PLAY.** The FM-1 puts four deep drones on its tracks (SARVVIS, GODDI, LUOVOS, EALLU) and plays SARVVIS's
+   four slow chords. Press PLAY again to stop. Turn **ALGORITHM** to another track and press PLAY again: GODDI's dark line,
+   LUOVOS's wandering one.
 2. **Hold a key, then let go.** It keeps sounding (LATCH). Feed it a fifth or an octave; a minor second for tension.
 3. **Make it yours on HOME.** **BORGA** lets it drift by itself, **WARP** takes it from still to wild, **DISTANCE**
    pushes it far back into the room, **CUTOFF** darkens it. Turn **PRESETS** for another of the 28 drones.
@@ -71,7 +72,8 @@ The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.git
     FM-1s look as before. Found by Jake Handy (h1), written up in Dinghy.
   - **m-flasher finds it:** the FM-1 now shows on USB as **Arctic Scream FM-1**, so m-flasher and other tools
     that look for an FM-1 by name find it and can switch it to download mode.
-  - **PLAY plays at once:** with nothing in the sequencer, PLAY starts JIEHKKI, a piece that plays itself; PLAY again
+  - **PLAY plays at once:** from power-on, PLAY puts DEEP's four drones on the tracks and plays a short DEMO; with
+    nothing in the sequencer and a sound without a DEMO, PLAY starts JIEHKKI, a piece that plays itself; PLAY again
     stops it. With notes in a pattern, or a clock or Link to follow, PLAY is the sequencer as ever. (After FM1 Dark.)
   - **HOME's four knobs, after FM1 Dark's:** BORGA (the sound drifting by itself), CUTOFF, WARP and the new DISTANCE,
     which pushes the track back into the room: less direct sound, more SPACE and DELAY, a darker top. VOLUME is MIXER

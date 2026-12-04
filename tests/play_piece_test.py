@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 PolarPatch
 """(2.2.1) PLAY with nothing to sequence starts JIEHKKI (arctic.c pl_jk), after FM1 Dark's PLAY that plays at once:
-  - from power-on (four empty patterns, ICE WRAITH): PLAY: a piece runs, its own notes heard, the PLAY LED on,
-    the sequencer not playing; PLAY again: the piece stopped, the notes let go (their tails fade)
+  - from power-on (four empty patterns, ICE WRAITH): PLAY: SARVVIS, GODDI, LUOVOS, EALLU, T1's DEMO playing
+  - a sound without a DEMO: PLAY: a piece runs, its own notes heard, the sequencer not playing; PLAY again: the
+    piece stopped, the notes let go (their tails fade)
   - a pattern with a note in it: PLAY plays the sequencer as ever, no piece
   - HOME's DISTANCE (2.2.1): a held drone further back as it turns, never gone
     python3 tests/play_piece_test.py build/host/arctic"""
@@ -48,16 +49,24 @@ def run(name, ev, end):
     return pr, jk, (lambda t0, t1: max(abs(x) for x in a[int(t0 * r) * 2:int(t1 * r) * 2]))
 
 
-pr, jk, pk = run("piece", [(6000, f"btn {PLAY}"), (6100, "probe"), (20000, "probe"), (100000, "probe"),
-                           (101000, f"btn {PLAY}"), (101100, "probe"), (110000, "probe")], 110100)
-check("from power-on, PLAY: a piece runs, the sequencer not playing",
-      jk[6100]["run"] == 1 and jk[6100]["go"] == 1 and pr[6100]["play"] == 0, (jk[6100], pr[6100]))
+# from power-on (four tracks on ICE WRAITH): PLAY puts SARVVIS, GODDI, LUOVOS, EALLU on T1 .. T4 and plays T1's DEMO (four slow chords)
+pr, jk, pk = run("demo", [(6000, f"btn {PLAY}"), (6100, "probe"), (20000, "probe"), (21000, f"btn {PLAY}"),
+                          (21100, "probe")], 21200)
+check("from power-on, PLAY: SARVVIS's DEMO plays (the sequencer), no piece",
+      pr[6100]["snd"] == "SARVVIS" and pr[6100]["play"] == 1 and jk[6100]["go"] == 0, (pr[6100], jk[6100]))
+check("its DEMO heard on T1", pk(15, 20) > 300 and jk[20000]["tpk"][0] > 1000, (pk(15, 20), jk[20000]))
+check("PLAY again: stopped", pr[21100]["play"] == 0, pr[21100])
+
+# T1 on III (PRESETS one back: no DEMO part), the patterns empty: PLAY starts JIEHKKI's piece, PLAY again stops it
+pr, jk, pk = run("piece", [(5000, "enc 6 -1"), (6000, f"btn {PLAY}"), (6100, "probe"), (20000, "probe"),
+                           (21000, f"btn {PLAY}"), (21100, "probe"), (30000, "probe")], 30100)
+check("a sound without a DEMO: PLAY: a piece runs, the sequencer not playing, the sounds kept",
+      jk[6100]["run"] == 1 and jk[6100]["go"] == 1 and pr[6100]["play"] == 0 and pr[6100]["snd"] == "III",
+      (jk[6100], pr[6100]))
 check("the piece heard (its own notes)", pk(15, 20) > 300, pk(15, 20))
-check("the tracks as at power-on: the piece's own four sounds (T1 PERMAFROST)", pr[6100]["snd"] == "PERMAFROST", pr[6100])
-check("all four tracks heard by its second minute, none far under the others",
-      min(jk[20000]["tpk"]) > 0 and min(jk[100000]["tpk"]) > max(jk[100000]["tpk"]) / 3, (jk[20000]["tpk"], jk[100000]["tpk"]))
-check("PLAY again: the piece stopped", jk[101100]["run"] == 0 and jk[101100]["go"] == 0, jk[101100])
-check("its notes let go: the tails fade", pk(109, 110) < pk(15, 20) / 4, (pk(15, 20), pk(109, 110)))
+check("all four tracks in within 20 s (4 s apart)", min(jk[20000]["tpk"]) > 0, jk[20000]["tpk"])
+check("PLAY again: the piece stopped", jk[21100]["run"] == 0 and jk[21100]["go"] == 0, jk[21100])
+check("its notes let go: the tails fade", pk(29, 30) < pk(15, 20) / 4, (pk(15, 20), pk(29, 30)))
 
 # a sound of your own on T1 (PRESETS turned): PLAY (a piece, or its DEMO part) keeps the tracks' sounds as they are
 pr, jk, pk = run("own", [(5000, "enc 6 3"), (6000, f"btn {PLAY}"), (6100, "probe")], 6200)

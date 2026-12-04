@@ -2907,15 +2907,12 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
  * four tracks' patterns empty, CLOCK INT: no transport to share) starts JIEHKKI, a piece that plays itself, as LFO three times and START would; PLAY
  * again stops it. A piece started there is the LED's too. Started on JIEHKKI's page (or ALWAYS), PLAY is as ever */
 static uint8_t pl_piece;                        /* (the piece PLAY started) */
-/* (2.2.1) the four sounds PLAY's piece starts with when the tracks are as at power-on (all four on SND_DEFAULT, one
- * drone four times: a hum, T4 hardly heard): a low drone, a breathing choir, a pad over them, a bowed one on top, by
- * register (JIEHKKI's own
- * notes: the root low on T1, its fifth on T2, a third and a fifth over them on T3, T4) */
-#ifndef PL_SET
-#define PL_SET "PERMAFROST", "SOLAR WIND", "GLACIER PAD", "BOWED ICICLE"   /* (measured: each of the four notes
-                                                 * clear, low to high even; Holvut woke too little on them) */
-#endif
-static const char *const PL_SND[NT] = {PL_SET};
+/* (2.2.1) PLAY on the tracks as at power-on (one sound four times, none named, without a DEMO part of its own: ICE
+ * WRAITH, or a project saved by an older version): DEEP's four on T1 .. T4 (SARVVIS, GODDI, LUOVOS, EALLU), and the
+ * selected track's DEMO plays (T1: SARVVIS's four slow chords; ALGORITHM to another track, PLAY: its own; EALLU, none: the piece):
+ * quick to hear, light. (A first try put four other sounds and JIEHKKI's piece there: on the FM-1, too slow to come
+ * in and too heavy, its tracks dropping out) */
+static const char *const PL_SND[NT] = {"SARVVIS", "GODDI", "LUOVOS", "EALLU"};
 static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, or 0 */
 {
     uint32_t i, j;
@@ -2926,11 +2923,10 @@ static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, 
     }
     return 0;
 }
-static void pl_sounds(void)                     /* the tracks as at power-on (one sound four times, none of them
-                                                 * named: ICE WRAITH, or a project saved by an older version, whose
-                                                 * sound PRESETS no longer finds): PL_SND on them */
+static void pl_sounds(void)
 {
     uint32_t t, j, e = (uint32_t)trk[0].eng;
+    if (dmo_of(sel)) return;
     for (t = 0; t < NT; t++) {
         if (trk_nm[t][0] || (uint32_t)trk[t].eng != e) return;
         for (j = 0; j < 4u; j++)
@@ -2943,18 +2939,16 @@ static void pl_sounds(void)                     /* the tracks as at power-on (on
 }
 static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if it went to JIEHKKI */
 {
-    uint32_t t, i;
-    const dmo_t *D = dmo_of(sel);
+    uint32_t t;
+    const dmo_t *D;
     if (pl_piece && jk_go == 1) { jk_go = 0, pl_piece = 0; hd_say("PIECE STOPPED"); return 1; }
     pl_piece = 0;
-    if (playing || song_mode != SM_OFF || jk_go || ck_mode != CK_INT || ck_ext || (D && dmo_left(sel, &seq[sel].pat[clamp(seq[sel].cur, 0, SEQ_NPAT - 1)])))
-        return 0;
-    for (t = 0; t < NT; t++) {
-        const seq_pat_t *P = &seq[t].pat[clamp(seq[t].cur, 0, SEQ_NPAT - 1)];
-        for (i = 0; i < SEQ_N; i++)
-            if (P->st[i].note) return 0;
-    }
-    pl_sounds();
+    if (playing || song_mode != SM_OFF || jk_go || ck_mode != CK_INT || ck_ext) return 0;
+    for (t = 0; t < NT; t++)                    /* (notes of your own: PLAY as ever; a DEMO's part: as empty) */
+        if (!dmo_left(t, &seq[t].pat[clamp(seq[t].cur, 0, SEQ_NPAT - 1)])) return 0;
+    pl_sounds();                                /* (as at power-on: DEEP's four, a DEMO) */
+    D = dmo_of(sel);
+    if (D && dmo_left(sel, &seq[sel].pat[clamp(seq[sel].cur, 0, SEQ_NPAT - 1)])) return 0;
     jk_go = 1, pl_piece = 1, jk_quick = 1;
     hd_say("JIEHKKI: A PIECE");
     return 1;
