@@ -25,7 +25,7 @@ T0, STEP, KEY = 7000, 3000, 1 << 12             # (after the boot screen; a soun
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    script = []
+    script = ["6000 enc 6 -1"]                  # (2.2.1: T1 starts on SARVVIS; back to ICE WRAITH, the prints' start)
     for i in range(N):
         t = T0 + i * STEP
         script += ["%d enc 6 1" % t, "%d keys %d" % (t + 300, KEY), "%d keys 0" % (t + 2000)]
@@ -47,7 +47,7 @@ def main():
         got.append("%02d %s %5d" % (i + 1, hashlib.sha1(seg).hexdigest()[:16], peak))
     if "--golden" in sys.argv:
         open(GOLD, "w").write("# tests/sound_prints.py: a factory sound a line (PRESETS turned i times from the first\n"
-                              "# start's ICE WRAITH): its print, its peak\n" + "\n".join(got) + "\n")
+                              "# start's ICE WRAITH; since 2.2.1 T2-T4 hold GODDI, LUOVOS, EALLU): its print, its peak\n" + "\n".join(got) + "\n")
         print("prints  %d sounds taken in (%s)" % (N, GOLD))
         return
     want = [l.rstrip("\n") for l in open(GOLD) if not l.startswith("#")]

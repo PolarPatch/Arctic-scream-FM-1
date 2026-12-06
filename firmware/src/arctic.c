@@ -2105,11 +2105,32 @@ static void brw_find(void)                      /* (2.1.6) after power-on or a s
                 if (j == 4u) brw_at(t, r);
             }
 }
-static void snd_default(void)                   /* the four tracks: SND_DEFAULT (first power-on, NEW), its name shown */
+static const char *const PL_SND[NT] = {"SARVVIS", "GODDI", "LUOVOS", "EALLU"};
+static const uint8_t PL_NOTE[NT] = {57, 64, 69, 52};   /* (A3, E4, A4, E3 on the keys: heard at 55, 82, 220,
+                                                 * 165 Hz; an octave lower, SARVVIS's sub fell to 27 Hz: a rattle) */
+#define PL_ID 220u                              /* the drones' origin (lat_id): PL_ID + t */
+static uint8_t pl_held;                         /* (the four drones PLAY holds) */
+static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, or 0 */
+{
+    uint32_t i, j;
+    for (i = 0; i < SND_NFACT; i++) {
+        for (j = 0; n[j] && n[j] == SND_FNAME[i][j]; j++)
+            ;
+        if (!n[j] && !SND_FNAME[i][j]) return SND_FACTORY[i];
+    }
+    return 0;
+}
+static void snd_default(void)                   /* the four tracks at first power-on and NEW (2.2.1): DEEP's four drones,
+                                                 * SARVVIS, GODDI, LUOVOS, EALLU on T1 .. T4, so PLAY sounds all four at
+                                                 * once (one missing: SND_DEFAULT, ICE WRAITH), each name shown */
 {
     uint32_t t;
     brw_forget();
-    for (t = 0; t < NT; t++) snd_apply(SND_FACTORY[SND_DEFAULT], t), brw_at(t, SND_FACTORY[SND_DEFAULT]);
+    for (t = 0; t < NT; t++) {
+        const uint8_t *r = snd_named(PL_SND[t]);
+        if (!r) r = SND_FACTORY[SND_DEFAULT];
+        snd_apply(r, t), brw_at(t, r);
+    }
 }
 static void slot_do_save(uint32_t s)            /* the state into slot s (used: asked again first) */
 {
@@ -2909,21 +2930,6 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
  * own (A and E, nothing under 55 Hz): four drones at once, each its own track to turn on its own.
  * PLAY again lets them go; with the four as PLAY put them, PLAY holds them again. The LED lit while they sound.
  * (Two first tries, four other sounds and JIEHKKI's piece, then one track's DEMO, were too heavy or too thin) */
-static const char *const PL_SND[NT] = {"SARVVIS", "GODDI", "LUOVOS", "EALLU"};
-static const uint8_t PL_NOTE[NT] = {57, 64, 69, 52};   /* (A3, E4, A4, E3 on the keys: heard at 55, 82, 220,
-                                                 * 165 Hz; an octave lower, SARVVIS's sub fell to 27 Hz: a rattle) */
-#define PL_ID 220u                              /* the drones' origin (lat_id): PL_ID + t */
-static uint8_t pl_held;                         /* (the four drones PLAY holds) */
-static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, or 0 */
-{
-    uint32_t i, j;
-    for (i = 0; i < SND_NFACT; i++) {
-        for (j = 0; n[j] && n[j] == SND_FNAME[i][j]; j++)
-            ;
-        if (!n[j] && !SND_FNAME[i][j]) return SND_FACTORY[i];
-    }
-    return 0;
-}
 static int pl_sounds(void)                      /* 1: the tracks hold PL_SND (put there now, or as PLAY put them) */
 {
     uint32_t t, j, e = (uint32_t)trk[0].eng;
@@ -2956,7 +2962,8 @@ static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if
     if (playing || song_mode != SM_OFF || jk_go || ck_mode != CK_INT || ck_ext) return 0;
     for (t = 0; t < NT; t++)                    /* (notes of your own: PLAY as ever; a DEMO's part: as empty) */
         if (!dmo_left(t, &seq[t].pat[clamp(seq[t].cur, 0, SEQ_NPAT - 1)])) return 0;
-    if (!pl_sounds()) return 0;
+    pl_sounds();                                /* (as at power-on in an older project: the four put there first; sounds
+                                                 * of your own are kept, and each holds its note all the same) */
     for (t = 0; t < NT; t++) nq_note(NQ_ON, t, PL_NOTE[t], PL_ID + t);
     pl_held = 1;
     hd_say("FOUR DRONES T1-T4");

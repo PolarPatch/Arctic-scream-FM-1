@@ -58,10 +58,13 @@ check("four drones, one on each track, all four heard", min(jk[20000]["tpk"]) > 
 check("PLAY again: they let go (their tails fade)", pk(29, 30) < pk(15, 20) / 4, (pk(15, 20), pk(29, 30)))
 check("PLAY once more: the four held again", min(jk[40000]["tpk"]) > 1000, jk[40000]["tpk"])
 
-# a sound of your own on T1 (PRESETS turned): PLAY (a piece, or its DEMO part) keeps the tracks' sounds as they are
-pr, jk, pk = run("own", [(5000, "enc 6 3"), (6000, f"btn {PLAY}"), (6100, "probe")], 6200)
-check("a sound of your own on T1: PLAY keeps it", pr[6100]["snd"] not in ("PERMAFROST", "ICE WRAITH"),
-      (pr[6100], jk[6100]))
+# a sound of your own on T1 (PRESETS turned): PLAY keeps the tracks' sounds, and holds the four notes all the same
+pr, jk, pk = run("own", [(5900, "probe"), (5000, "enc 6 3"), (6000, f"btn {PLAY}"), (6100, "probe"), (20000, "probe")], 20100)
+check("a sound of your own on T1: PLAY keeps it", pr[6100]["snd"] == pr[5900]["snd"] != "SARVVIS", (pr[5900], pr[6100]))
+check("... and all four tracks still sound (2.2.1: each holds its note, whatever its sound)",
+      min(jk[20000]["tpk"]) > 1000, jk[20000]["tpk"])
+pr, jk, pk = run("boot", [(6000, "probe")], 6100)
+check("power-on (2.2.1): T1 SARVVIS already, before PLAY", pr[6000]["snd"] == "SARVVIS", pr[6000])
 
 # a note in T1's pattern (step record: REC, a key, REC): PLAY plays it, no piece
 pr, jk, pk = run("seq", [(5000, f"btn {REC}"), (5200, "keys 128"), (5300, "keys 0"), (5500, f"btn {REC}"),
