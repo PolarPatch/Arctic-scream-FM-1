@@ -166,7 +166,7 @@ const BOOK = [
 C("00", "How to read this manual", "var(--ice)",
   "Every page of Arctic Scream is shown as the FM-1's screen shows it, taken from the firmware itself, with a table of what its knobs and buttons do. The four tiles along the bottom of the screen always belong to KNOB 1–4, left to right, each in its colour.", [
   P("Quick start: sound in ten seconds", "No reading needed", "", [], [], `<ul class="how">
-    <li><b>Press PLAY.</b> Straight after power-on the four tracks get deep drones and T1 plays a short demo, four slow chords. PLAY again stops it.</li>
+    <li><b>Press PLAY.</b> Four deep drones start at once, one on each track (SARVVIS, GODDI, LUOVOS, EALLU). Turn ALGORITHM to shape each one. PLAY again lets them go.</li>
     <li><b>Or press LFO twice</b> (the DRONE page) and <b>tap a low key</b>. The note keeps sounding by itself (LATCH) and drifts; KNOB 2, STOARBMA, raises the storm. The same key again lets it go.</li>
     <li><b>Turn PRESETS</b> for another sound, <b>MASTER</b> for the volume. Nothing to hear? Turn MASTER up.</li></ul>`),
   P("Words used here", "", "", [], [], `<ul class="how">
@@ -181,7 +181,7 @@ C("00", "How to read this manual", "var(--ice)",
     <p>Free and open source (GPL-3.0). Try it in your browser first: the demo, the editor and the cheat sheet are at <a href="https://polarpatch.github.io/Arctic-scream-FM-1/">polarpatch.github.io/Arctic-scream-FM-1</a>.</p></div></div>`)]),
 
 C("01", "Getting around", "var(--ice)",
-  "Four tracks play together and share six voices. The buttons open the pages, the four knobs set the four tiles at the bottom of the screen, and these controls work everywhere. Every track starts with ICE WRAITH: press a low key and let it howl, or just press PLAY.", [
+  "Four tracks play together and share six voices. The buttons open the pages, the four knobs set the four tiles at the bottom of the screen, and these controls work everywhere. The four tracks start on DEEP's four drones, SARVVIS, GODDI, LUOVOS and EALLU: press PLAY and all four sound, or press a low key and let it drone.", [
   P("Every page", "No button needed", "", [
     ["ALGORITHM", "Picks the track. Every page shows that track.", "T1–T4"],
     ["PRESETS", "Loads the next or previous sound into the track (factory first, then yours). On the sequencer pages: the tempo.", "28 factory + 64 yours"],
@@ -191,7 +191,7 @@ C("01", "Getting around", "var(--ice)",
     ["Keys", "Play the selected track, snapped to the SCALE (chord mode: its chord; ARP on: arpeggiated).", "F2 and up"],
     ["LATCH ON: keys", "A key starts its note, the same key again stops it.", ""],
     ["PLAY", "Starts and stops all four sequences (following a MIDI clock: at its next pulse).", ""],
-    ["PLAY from power-on " + NEW, "With the tracks as at power-on and nothing in the sequencer, PLAY puts SARVVIS, GODDI, LUOVOS and EALLU on T1–T4 and plays the selected track's DEMO (T1: four slow chords). Turn ALGORITHM to another track and press PLAY for its own. A track with a sound but no DEMO starts JIEHKKI's piece instead; PLAY again stops it. Your own sounds and notes are never replaced.", ""],
+    ["PLAY, nothing to sequence " + NEW, "Holds one note on each of the four tracks: four drones at once (from power-on and after NEW: SARVVIS, GODDI, LUOVOS, EALLU on T1–T4). Turn ALGORITHM to shape each one. Sounds you picked are kept. PLAY again lets them go. Nothing under 55 Hz.", ""],
     ["REC", "Record on or off. On SONG: arms song recording.", ""],
     ["REC: hold ~1 s", "Clears the selected track's pattern (undoable).", ""],
     ["REC held + a knob " + NEW, "MOTION: the knob's move is taken until you let go of REC, then plays by itself, over and over. Four lanes; REC + OCT− clears the track's.", "up to 2 min"],

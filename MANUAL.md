@@ -30,7 +30,9 @@ shared effects. **Six voices** are shared by all four. When the FM-1 is working 
 the quietest note that is already fading out instead of adding one more, so heavy sounds play a little fewer notes
 rather than stutter. If it is still too much, a note is let go and the header says `CPU FULL: NOTE DROPPED`.
 
-Every track starts with **ICE WRAITH**, a Holvut sound that holds its notes: press a low key and let it howl.
+The four tracks start on DEEP's four drones (new in 2.2.1): **SARVVIS, GODDI, LUOVOS and EALLU** on T1 to T4. Press
+**PLAY** and all four sound at once; or press a low key and let it drone. (ICE WRAITH, the howling start of older
+versions, is one turn of PRESETS back from SARVVIS.)
 
 | Control | What it does |
 |---|---|
@@ -344,12 +346,12 @@ North Sami names.
 **Press LFO a third time.** *Jiehkki* is North Sami for "glacier". Set how long, turn START on, and the FM-1 plays a
 whole piece by itself, moving as slowly as a glacier, and then dies out.
 
-**Or just press PLAY (new in 2.2.1).** If the four tracks are still as at power-on (all ICE WRAITH, nothing in the
-sequencer), PLAY first puts DEEP's four drones on them, SARVVIS, GODDI, LUOVOS and EALLU on T1 to T4, and plays the
-selected track's DEMO: on T1, SARVVIS's four slow chords. Turn ALGORITHM to another track and press PLAY for its own. With nothing in
-the sequencer and a sound without a DEMO (EALLU, say), PLAY starts a piece with the settings here and lights up; PLAY
-again stops it. Your own sounds are never replaced. With notes in a pattern, or following
-a clock or Link, PLAY plays the sequencer as ever.
+**Or just press PLAY (new in 2.2.1).** With nothing in the sequencer, PLAY holds one note on each of the four
+tracks: four drones at once, each on its own track, so turn ALGORITHM and shape each one by itself. From power-on (and
+after NEW) they are DEEP's four, SARVVIS, GODDI, LUOVOS and EALLU; sounds you picked yourself are kept and play all the
+same. PLAY lights up while they sound; PLAY again lets them go. Nothing sits under 55 Hz. A project saved by an older
+version, with one sound on all four tracks, gets DEEP's four first. With notes in a pattern, or following a clock or
+Link, PLAY plays the sequencer as ever.
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 |---|---|---|---|

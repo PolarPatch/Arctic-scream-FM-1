@@ -25,9 +25,8 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
 
 ## Your first minute
 
-1. **Press PLAY.** The FM-1 puts four deep drones on its tracks (SARVVIS, GODDI, LUOVOS, EALLU) and plays SARVVIS's
-   four slow chords. Press PLAY again to stop. Turn **ALGORITHM** to another track and press PLAY again: GODDI's dark line,
-   LUOVOS's wandering one.
+1. **Press PLAY.** Four deep drones start at once, one on each track: SARVVIS, GODDI, LUOVOS and EALLU. Turn
+   **ALGORITHM** to pick a track and shape that drone on its own. Press PLAY again to let them go.
 2. **Hold a key, then let go.** It keeps sounding (LATCH). Feed it a fifth or an octave; a minor second for tension.
 3. **Make it yours on HOME.** **BORGA** lets it drift by itself, **WARP** takes it from still to wild, **DISTANCE**
    pushes it far back into the room, **CUTOFF** darkens it. Turn **PRESETS** for another of the 28 drones.
@@ -72,9 +71,11 @@ The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.git
     FM-1s look as before. Found by Jake Handy (h1), written up in Dinghy.
   - **m-flasher finds it:** the FM-1 now shows on USB as **Arctic Scream FM-1**, so m-flasher and other tools
     that look for an FM-1 by name find it and can switch it to download mode.
-  - **PLAY plays at once:** from power-on, PLAY puts DEEP's four drones on the tracks and plays a short DEMO; with
-    nothing in the sequencer and a sound without a DEMO, PLAY starts JIEHKKI, a piece that plays itself; PLAY again
-    stops it. With notes in a pattern, or a clock or Link to follow, PLAY is the sequencer as ever. (After FM1 Dark.)
+  - **PLAY plays at once:** the four tracks now start on DEEP's four drones, SARVVIS, GODDI, LUOVOS and EALLU (at
+    first power-on and after NEW). With nothing in the sequencer, PLAY holds one note on each of the four tracks, so
+    four drones sound together, each on its own track to shape with ALGORITHM; PLAY again lets them go. Sounds you
+    picked yourself are kept and play all the same. Nothing sits under 55 Hz, so small speakers don't rattle. With
+    notes in a pattern, or a clock or Link to follow, PLAY is the sequencer as ever. (After FM1 Dark.)
   - **HOME's four knobs, after FM1 Dark's:** BORGA (the sound drifting by itself), CUTOFF, WARP and the new DISTANCE,
     which pushes the track back into the room: less direct sound, more SPACE and DELAY, a darker top. VOLUME is MIXER
     1's LEVEL; MORPH moved to EDIT's SOURCE page.
@@ -210,7 +211,7 @@ The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.git
   - **STOARBMA** (storm): the tension. It opens the filter, raises resonance and drive, spreads the voices and makes the walks deeper and faster.
   - **GOHCCAT** (to wake): 1 to 32 bars for the storm to rise, in tempo. A drone woken from silence starts calm and builds.
   - At 0 % the sound is exactly as set. The settings are saved with the sound, and all seven screaming presets start with BORGA on.
-- **Seven screaming presets:** POLAR HOWL, WENDIGO, FROZEN SCREAM, WHITEOUT, DEAD SIGNAL, III and ICE WRAITH. ICE WRAITH is the sound you start with, and all seven hold their notes (LATCH). III is a horrorscape: a cluster of three howling voices a semitone apart, dark and slowly waking ([how to play it](docs/iii/iii_en.md)).
+- **Seven screaming presets:** POLAR HOWL, WENDIGO, FROZEN SCREAM, WHITEOUT, DEAD SIGNAL, III and ICE WRAITH. All seven hold their notes (LATCH). (Since 2.2.1 the tracks start on DEEP's four drones; ICE WRAITH is one turn of PRESETS back.) III is a horrorscape: a cluster of three howling voices a semitone apart, dark and slowly waking ([how to play it](docs/iii/iii_en.md)).
 - **The HORROR scale:** close semitones, so every note is wrong in the right way.
 - **Runaway echo:** DELAY feedback goes up to 150 %, so the echo can grow and saturate. Delay times go up to 2.6 seconds.
 - **Built for drones:**
