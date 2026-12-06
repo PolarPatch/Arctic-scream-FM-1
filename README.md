@@ -23,6 +23,36 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
 
 ---
 
+## Your first minute
+
+1. **Press PLAY.** Four deep drones start at once, one on each track: SARVVIS, GODDI, LUOVOS and EALLU. Turn
+   **ALGORITHM** to pick a track and shape that drone on its own. Press PLAY again to let them go.
+2. **Hold a key, then let go.** It keeps sounding (LATCH). Feed it a fifth or an octave; a minor second for tension.
+3. **Make it yours on HOME.** **BORGA** lets it drift by itself, **WARP** takes it from still to wild, **DISTANCE**
+   pushes it far back into the room, **CUTOFF** darkens it. Turn **PRESETS** for another of the 28 drones.
+
+## Four knobs on HOME
+
+| Knob | What you hear |
+|---|---|
+| **BORGA** | From still to living: the sound drifts by itself, slowly, never the same way twice. |
+| **CUTOFF** | From dark and muffled to open. |
+| **WARP** | From still to wild: the voices drift apart, the filter breathes, at the top a tape's flutter. |
+| **DISTANCE** | From close to far away: less direct sound, more SPACE and DELAY, a darker top. |
+
+## Go deeper when you want to
+
+| Button | Shape this |
+|---|---|
+| **LFO** twice: **DRONE** | BORGA lets a held sound drift by itself, STOARBMA raises a storm over it. |
+| **LFO** three times: **JIEHKKI** | How long the piece plays (5 minutes to all night) and how much it moves. |
+| **LFO** five times: **JAHKI** | The eight Sami seasons turning under the music. |
+| **HOME** four times: **DRIFT** | The mix rearranging itself, the tracks wandering through the stereo field. |
+| **EDIT** | The source's four knobs; on SOURCE, MORPH turns them all at once. |
+| **FX** | TAPE, GRAIN, DELAY, SPACE, AIR: the long dark effects. |
+
+The [manual](MANUAL.md) has every page; the [cheat sheet](https://polarpatch.github.io/Arctic-scream-FM-1/cheatsheet.html) fits on one page.
+
 ## What's new
 
 - **Howl/Holvut, a feedback-loop sound source.** (*Holvut* is North Sami for to howl.) It is inspired by the Synthux Audrey II and written from scratch for the FM-1. A string and a resonant body sit inside a loop with saturation, filters and diffusion.
@@ -31,6 +61,33 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
   - **FEEDBACK** wakes it, **BODY** bends it, **DAMP** turns the scream into a growl, and **DRIVE** tears it.
   - New in 1.3: push **FEEDBACK** to its last steps and the howl **overblows**: it leaps up the note's overtones and screams higher. Play from a MIDI keyboard with **aftertouch** and pressing harder does the same: the note feeds back more, screams and climbs, and falls back when you ease off.
   - **BODY** now reaches ~92 ms, for slow pulses at the top of its range; four all-passes in the loop smear the scream like a small reverb.
+- **New in 2.2.1:**
+  - **BÁRRU**, a new screensaver (SYSTEM: SCREEN OFF, `BARRU`; North Sami for a wave): the sound as rows of waves
+    in perspective. The newest row at the front is live, then it freezes and slides back to the horizon, turning
+    from the track's colour to deep blue, so the last few seconds of sound lie there as a landscape. After NYMA's
+    ARCTIC SPRING by Tentacle.
+  - **Newer FM-1s' screens:** Arctic Scream now sets up the display with M-VAVE's own values, so the newer FM-1s
+    (the logo under the screen, most with the UC25HQ80 flash) no longer show washed-out colours or no reds. The first
+    FM-1s look as before. Found by Jake Handy (h1), written up in Dinghy.
+  - **m-flasher finds it:** the FM-1 now shows on USB as **Arctic Scream FM-1**, so m-flasher and other tools
+    that look for an FM-1 by name find it and can switch it to download mode.
+  - **PLAY plays at once:** the four tracks now start on DEEP's four drones, SARVVIS, GODDI, LUOVOS and EALLU (at
+    first power-on and after NEW). With nothing in the sequencer, PLAY holds one note on each of the four tracks, so
+    four drones sound together, each on its own track to shape with ALGORITHM; PLAY again lets them go. Sounds you
+    picked yourself are kept and play all the same. Nothing sits under 55 Hz, so small speakers don't rattle. With
+    notes in a pattern, or a clock or Link to follow, PLAY is the sequencer as ever. (After FM1 Dark.)
+  - **HOME's four knobs, after FM1 Dark's:** BORGA (the sound drifting by itself), CUTOFF, WARP and the new DISTANCE,
+    which pushes the track back into the room: less direct sound, more SPACE and DELAY, a darker top. VOLUME is MIXER
+    1's LEVEL; MORPH moved to EDIT's SOURCE page.
+  - **WHEEL gone:** the drawbar organ had no factory sound left. A track or sound saved on it plays VA.
+  - **A drone machine through and through:** 15 factory sounds of the plucked, struck and played kind are gone
+    (SNOW VEIL, LICHEN, SNOWDRIFT, ARCTIC HUM, ICE BELL, CRYSTAL HARP, the strings and brass but SVALBARD CELLO,
+    SIGNAL FLARE, and the voices but AURORA CHOIR). 28 are left, each one a sound that holds; their pictures went with
+    them (42 KB). And with four tracks generating, a track whose share was filled by another's long release tails now
+    gets its voice back.
+  - **The screen, big:** no more flashing on the FM-1 and less lag in the app while the screen is mirrored. And
+    [FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror)'s **Big Knobs** and **Key Lights** work: turn the
+    knobs, set MASTER and press the buttons and keys from the app, and see the FM-1's lit keys and buttons big.
 - **New in 2.2.0:**
   - **GUOVSAGIS**, a new screensaver (SYSTEM: SCREEN OFF, `GUOV2`): the four tracks' waves as thin glowing strands on
     a black screen, each in its own aurora colour, as on an old oscilloscope. After Ruido's scope by Miguel HD.
@@ -154,15 +211,15 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
   - **STOARBMA** (storm): the tension. It opens the filter, raises resonance and drive, spreads the voices and makes the walks deeper and faster.
   - **GOHCCAT** (to wake): 1 to 32 bars for the storm to rise, in tempo. A drone woken from silence starts calm and builds.
   - At 0 % the sound is exactly as set. The settings are saved with the sound, and all seven screaming presets start with BORGA on.
-- **Seven screaming presets:** POLAR HOWL, WENDIGO, FROZEN SCREAM, WHITEOUT, DEAD SIGNAL, III and ICE WRAITH. ICE WRAITH is the sound you start with, and all seven hold their notes (LATCH). III is a horrorscape: a cluster of three howling voices a semitone apart, dark and slowly waking ([how to play it](docs/iii/iii_en.md)).
+- **Seven screaming presets:** POLAR HOWL, WENDIGO, FROZEN SCREAM, WHITEOUT, DEAD SIGNAL, III and ICE WRAITH. All seven hold their notes (LATCH). (Since 2.2.1 the tracks start on DEEP's four drones; ICE WRAITH is one turn of PRESETS back.) III is a horrorscape: a cluster of three howling voices a semitone apart, dark and slowly waking ([how to play it](docs/iii/iii_en.md)).
 - **The HORROR scale:** close semitones, so every note is wrong in the right way.
 - **Runaway echo:** DELAY feedback goes up to 150 %, so the echo can grow and saturate. Delay times go up to 2.6 seconds.
 - **Built for drones:**
   - The keys sit an octave down, starting at F2.
   - The track defaults are darker.
   - The knobs on HOME, EDIT and LFO all audibly change the sound from the start.
-  - HOME's knobs set the selected track's VOLUME and CUTOFF, and two that twist it: **WARP** (eight layers of motion, from a still sound to a wild one, smoothly) and **MORPH** (one knob through all four of the source's knobs at once, never quite still).
-- **38 factory sounds** with arctic names, such as POLAR NIGHT, PERMAFROST, SVALBARD CELLO, POLAR STILL and BIEGGA.
+  - HOME's knobs set the selected track's VOLUME and CUTOFF, and two that twist it: **WARP** (eight layers of motion, from a still sound to a wild one, smoothly) and **MORPH** (one knob through all four of the source's knobs at once, never quite still). (2.2.1: HOME is BORGA, CUTOFF, WARP, DISTANCE.)
+- **28 factory sounds**, all of them drones that hold, with arctic names, such as ICE WRAITH, POLAR STILL, EALLU, POLAR NIGHT and BIEGGA.
 - **A new look:**
   - an arctic cyberpunk palette from PolarPatch's BlueWatch;
   - waveforms that glow on HOME;
@@ -197,6 +254,10 @@ Every release is built and signed on GitHub from the tagged source (the FM-1 Fir
 It installs over the FM-1's own firmware or any other FM-1 firmware. Don't unplug the FM-1 while it writes. If anything goes wrong, the **Rescue** page on the [FM-1 Firmware Hub](https://thefirmwarehub.com/) brings a stuck FM-1 back, and M-VAVE's own updater puts the original firmware back.
 
 **A newer FM-1 with Arctic Scream 1.5 or older on it** (saves gone after power-off, `SAVE ERROR`, every update refused): the FM-1 is fine, the old version only knows the first flash chip. Don't install again and again. Put 1.5.1 on through the chip's USB download mode instead, with [m-flasher](https://github.com/jvitkauskas/m-flasher/releases) or the steps on the Firmware Hub's [Rescue page](https://thefirmwarehub.com/tools/rescue/#chip). From 1.5.1 on, updates install the normal way.
+
+**m-flasher can't find an FM-1 with Arctic Scream on it** (before 2.2.1): its port is named "Arctic Scream", not
+"FM-1". Choose that MIDI port in m-flasher by hand. If the FM-1 doesn't answer at all, switch it on while holding
+**OCT−**: it starts in rescue mode and takes the download-mode request from there.
 
 In the chip's download mode, Windows may ask to format the FM-1 as a disk. Always click **Cancel**: never format it.
 

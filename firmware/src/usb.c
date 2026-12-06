@@ -229,7 +229,8 @@ static const uint8_t STR1[] = {22, 3, 'P', 0, 'o', 0, 'l', 0, 'a', 0, 'r', 0, 'P
 #if BOARD_SMK37                                 /* (2.1.7) the SMK-37's own name: told apart from an FM-1 */
 static const uint8_t STR2[] = {42, 3, 'A', 0, 'r', 0, 'c', 0, 't', 0, 'i', 0, 'c', 0, ' ', 0, 'S', 0, 'c', 0, 'r', 0, 'e', 0, 'a', 0, 'm', 0, ' ', 0, 'S', 0, 'M', 0, 'K', 0, '-', 0, '3', 0, '7', 0};
 #else
-static const uint8_t STR2[] = {28, 3, 'A', 0, 'r', 0, 'c', 0, 't', 0, 'i', 0, 'c', 0, ' ', 0, 'S', 0, 'c', 0, 'r', 0, 'e', 0, 'a', 0, 'm', 0};
+/* (2.2.1) "FM-1" in the name: m-flasher and other tools that look for an FM-1 by its port's name find it */
+static const uint8_t STR2[] = {38, 3, 'A', 0, 'r', 0, 'c', 0, 't', 0, 'i', 0, 'c', 0, ' ', 0, 'S', 0, 'c', 0, 'r', 0, 'e', 0, 'a', 0, 'm', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0};
 #endif
 #endif
 

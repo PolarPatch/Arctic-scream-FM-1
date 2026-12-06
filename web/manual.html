@@ -104,7 +104,7 @@ footer p { margin: 4px 0; }
 
 /* print: A4, dark, a chapter a page, the page's number at the foot */
 @page { size: A4; margin: 13mm 12mm 15mm; background: #060410;
-        @bottom-center { content: "ARCTIC SCREAM 2.0 · VISUAL MANUAL · " counter(page); color: #45606e;
+        @bottom-center { content: "ARCTIC SCREAM 2.2.1 · VISUAL MANUAL · " counter(page); color: #45606e;
                          font: 7pt system-ui, sans-serif; letter-spacing: .08em; } }
 @page :first { @bottom-center { content: none; } }
 @media print {
@@ -141,7 +141,7 @@ footer p { margin: 4px 0; }
     <div class="shots" aria-hidden="true"><img src="screens/holvut.png" alt=""><img src="screens/drone.png" alt=""><img src="screens/voice.png" alt=""><img src="screens/space.png" alt=""></div>
     <div class="shots" aria-hidden="true"><img src="screens/env.png" alt=""><img src="screens/scale.png" alt=""><img src="screens/master.png" alt=""><img src="screens/perform.png" alt=""></div>
   </div>
-  <div class="sub">VISUAL MANUAL · 2.0<br>FOR THE M-VAVE FM-1</div>
+  <div class="sub">VISUAL MANUAL · 2.2.1<br>FOR THE M-VAVE FM-1</div>
   <p class="small">Dark ambient drones and feedback screams from the arctic tundra. Unofficial firmware by PolarPatch, free and open source (GPL-3.0); not made or endorsed by M-VAVE. Install at your own risk.</p>
 </section>
 
@@ -165,28 +165,33 @@ const keys = (ks) => '<div class="keys">' + ks.map(([k, v]) => `<div><b>${k}</b>
 const BOOK = [
 C("00", "How to read this manual", "var(--ice)",
   "Every page of Arctic Scream is shown as the FM-1's screen shows it, taken from the firmware itself, with a table of what its knobs and buttons do. The four tiles along the bottom of the screen always belong to KNOB 1–4, left to right, each in its colour.", [
+  P("Quick start: sound in ten seconds", "No reading needed", "", [], [], `<ul class="how">
+    <li><b>Press PLAY.</b> Four deep drones start at once, one on each track (SARVVIS, GODDI, LUOVOS, EALLU). Turn ALGORITHM to shape each one. PLAY again lets them go.</li>
+    <li><b>Or press LFO twice</b> (the DRONE page) and <b>tap a low key</b>. The note keeps sounding by itself (LATCH) and drifts; KNOB 2, STOARBMA, raises the storm. The same key again lets it go.</li>
+    <li><b>Turn PRESETS</b> for another sound, <b>MASTER</b> for the volume. Nothing to hear? Turn MASTER up.</li></ul>`),
   P("Words used here", "", "", [], [], `<ul class="how">
     <li><b>Tap</b> a button: open its page. Tap again: its next page.</li>
     <li><b>Hold</b> a button: its second job (written as <i>hold</i>).</li>
     <li><b>A + B</b>: hold A, then press B.</li>
     <li><b>Keys from F2:</b> everything sits an octave down, for drones. <b>White keys 1–8</b> are counted from the left (F2, G2, A2, B2, C3, D3, E3, F3); the black keys from <b>F#2</b>.</li>
     <li><b>T1–T4:</b> the four tracks. Turn ALGORITHM to pick one; most pages show the selected track.</li>
-    <li>${NEW} marks what is new since 1.5, up to 2.0.</li></ul>`),
+    <li>${NEW} marks what is new since 1.5.</li></ul>`),
   P("Arctic Scream p0larpatch", "by PolarPatch", "", [], [], `<div class="about"><img src="polarpatch-logo.png" alt="PolarPatch">
     <div><p>A drone firmware for the M-VAVE FM-1: four tracks, nine sources, long dark effects, a 64-step sequencer, chords, an arpeggiator and song mode, with its own feedback voice, Holvut, that wakes on its own and screams, and JIEHKKI, a whole piece it plays by itself.</p>
     <p>Free and open source (GPL-3.0). Try it in your browser first: the demo, the editor and the cheat sheet are at <a href="https://polarpatch.github.io/Arctic-scream-FM-1/">polarpatch.github.io/Arctic-scream-FM-1</a>.</p></div></div>`)]),
 
 C("01", "Getting around", "var(--ice)",
-  "Four tracks play together and share six voices. The buttons open the pages, the four knobs set the four tiles at the bottom of the screen, and these controls work everywhere. Every track starts with ICE WRAITH: press a low key and let it howl.", [
+  "Four tracks play together and share six voices. The buttons open the pages, the four knobs set the four tiles at the bottom of the screen, and these controls work everywhere. The four tracks start on DEEP's four drones, SARVVIS, GODDI, LUOVOS and EALLU: press PLAY and all four sound, or press a low key and let it drone.", [
   P("Every page", "No button needed", "", [
     ["ALGORITHM", "Picks the track. Every page shows that track.", "T1–T4"],
-    ["PRESETS", "Loads the next or previous sound into the track (factory first, then yours). On the sequencer pages: the tempo.", "38 factory + 64 yours"],
+    ["PRESETS", "Loads the next or previous sound into the track (factory first, then yours). On the sequencer pages: the tempo.", "28 factory + 64 yours"],
     ["SELECT", "On HOME: the tempo. On the sequencer: the cursor.", "20–300 BPM"],
     ["MASTER", "Volume.", ""],
     ["OCT− / OCT+", "Octave down and up. In the save menus: back and confirm.", ""],
     ["Keys", "Play the selected track, snapped to the SCALE (chord mode: its chord; ARP on: arpeggiated).", "F2 and up"],
     ["LATCH ON: keys", "A key starts its note, the same key again stops it.", ""],
     ["PLAY", "Starts and stops all four sequences (following a MIDI clock: at its next pulse).", ""],
+    ["PLAY, nothing to sequence " + NEW, "Holds one note on each of the four tracks: four drones at once (from power-on and after NEW: SARVVIS, GODDI, LUOVOS, EALLU on T1–T4). Turn ALGORITHM to shape each one. Sounds you picked are kept. PLAY again lets them go. Nothing under 55 Hz.", ""],
     ["REC", "Record on or off. On SONG: arms song recording.", ""],
     ["REC: hold ~1 s", "Clears the selected track's pattern (undoable).", ""],
     ["REC held + a knob " + NEW, "MOTION: the knob's move is taken until you let go of REC, then plays by itself, over and over. Four lanes; REC + OCT− clears the track's.", "up to 2 min"],
@@ -200,10 +205,10 @@ C("01", "Getting around", "var(--ice)",
 C("02", "HOME and the mixers", "var(--aurora)",
   "Each track's wave glows on HOME as it plays, under a starry sky. Tap HOME again for the mixers: MIXER 1 draws each track as a curtain of standing ribbons, MIXER 2 as a ribbon across the stereo field.", [
   P("HOME", "Tap HOME", "home", K(
-    ["VOLUME", "The selected track's level (MUTE when muted).", "0–100 %"],
+    ["BORGA", "The sound drifting by itself, slowly, never the same way twice (DRONE's BORGA; the volume is MIXER 1's LEVEL).", "0–100 %"],
     ["CUTOFF", "The track filter's cutoff (MIXER 2's TYPE), for every source.", "~30 Hz – OPEN"],
     ["WARP", "Eight layers of motion that come in one after another: the voices drift apart, the filter breathes, the knobs wander, the storm pushes, vibrato, resonance, wide drift, at the top flutter and a sagging pitch. Smooth from still to wild; the level held.", "0–100 %"],
-    ["MORPH", "One knob through all four of the source's knobs at once (the stepped ones, such as MODEL, stay), on a path of its own, wandering a little around it. At 0 the sound is as set.", "0–100 %"]).concat([
+    ["DISTANCE", "Pushes the track back into the room: its direct sound down, more of it into SPACE and DELAY, its filter darker. Subtle in the first half, far away at the top. At 0 nothing changes.", "0–100 %"]).concat([
     ["SELECT", "The tempo (following a MIDI clock: EXT and its tempo).", "20–300 BPM"]])),
   P("MIXER 1", "Tap HOME twice", "mixer", K(
     ["LEVEL", "The track's level.", "0–100 %"],
@@ -224,8 +229,9 @@ C("02", "HOME and the mixers", "var(--aurora)",
 C("03", "Sources: EDIT", "var(--violet)",
   "EDIT opens the track's SOUND page, the source's four knobs, then SOURCE (a Holvut track has LOOP between them). Nine sources, each with its own picture.", [
   P("SOURCE", "Tap EDIT twice (Holvut: three times)", "source", K(
-    ["SOURCE", "Picks the track's source.", "VA, FM, SAMPLE, VOICE, WHEEL, PHYS, PHASE, Holvut, Biegga, Jiekna, Luovos boazu"],
-    ["LATCH", "Holds the notes: a key starts its note, the same key again stops it.", "OFF / ON"], ["", "", ""], ["", "", ""])),
+    ["SOURCE", "Picks the track's source.", "VA, FM, SAMPLE, VOICE, PHYS, PHASE, Holvut, Biegga, Jiekna, Luovos boazu"],
+    ["LATCH", "Holds the notes: a key starts its note, the same key again stops it.", "OFF / ON"],
+    ["MORPH", "One knob through all four of the source's knobs at once (the stepped ones, such as MODEL, stay), on a path of its own, wandering a little around it. At 0 the sound is as set. (On HOME before 2.2.1.)", "0–100 %"], ["", "", ""])),
   P("Holvut, the feedback voice", "EDIT, source Holvut", "holvut", K(
     ["FEEDBACK", "Wakes the loop. Below the threshold it sleeps (THE LOOP: ASLEEP); past ~2/3 it grows out of silence and howls by itself (HOWLING). Its last steps (120–127) overblow: the howl leaps up the overtones.", "0–100 %"],
     ["BODY", "Bends it: the resonant body, ~1 to ~92 ms. Past 100 slow beating howls, past 115 slow pulses.", "0–100 %"],
@@ -265,11 +271,6 @@ C("03", "Sources: EDIT", "var(--violet)",
     ["SHIFT", "Shifts the formants.", ""],
     ["BUZZ", "The buzz of the throat.", "0–100 %"],
     ["BREATH", "Air in it.", "0–100 %"])),
-  P("WHEEL", "EDIT, source WHEEL", "wheel", K(
-    ["DRAWBARS", "A tonewheel organ: the registration.", "16 settings"],
-    ["PERC", "Percussion.", "OFF and 6 kinds"],
-    ["CLICK", "The key click.", "0–100 %"],
-    ["DRIVE", "Overdrive.", "0–100 %"])),
   P("PHYS", "EDIT, source PHYS", "phys", K(
     ["MODEL", "Bowed and struck strings, bars, plates, membranes (MEMB), sympathetic strings (SYMP).", ""],
     ["STRUCTURE", "The body's structure (MEMB: HARM, SYMP: CHORD).", "0–100 %"],

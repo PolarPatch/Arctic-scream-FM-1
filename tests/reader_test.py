@@ -44,6 +44,7 @@ said, hello = run("quiet", [(6500, "btn 6"), (7000, "enc 2 5")], 9000)
 check("nothing said before a HELLO", not said and not hello, said[:2])
 
 said, hello = run("main", hellos(1000, 20000) + [
+    (6000, "enc 6 -1"),                          # PRESETS: T1 from SARVVIS (2.2.1's first sound) back to ICE WRAITH
     (7000, "btn 6"),                             # EDIT: SOUND (Holvut)
     (8000, "enc 2 6"),                           # FEEDBACK
     (9500, "btn 12"), (10500, "btn 12"),         # PLAY, STOP
@@ -55,14 +56,16 @@ check("the HELLO's answer: the name and the words file's link",
 first = [s for s in said if s[0] < 5500]          # (the boot screen: 5.6 s)
 check("not on the boot screen", not first, first[:1])
 check("a new reader: the whole screen once (HOME, its track, tempo, knobs)",
-      len([s for s in said if s[2].startswith("HOME, T1")]) == 1 and
-      any("TEMPO" in s[2] and "VOLUME" in s[2] for s in said), [s[2] for s in said[:2]])
+      len([s for s in said if s[2].startswith("HOME, T1") and s[0] < 6000]) == 1 and   # (before PRESETS at 6 s)
+      any("TEMPO" in s[2] and "BORGA" in s[2] for s in said), [s[2] for s in said[:2]])
 pg = [s for s in said if 7000 <= s[0] < 8000]
 check("EDIT: the page, its track and source, its place, its knobs",
       any(s[2].startswith("SOUND, T1 Holvut (1/3).") and "FEEDBACK" in s[2] for s in pg), pg)
 kn = [s for s in said if 8000 <= s[0] < 9500]
 check("a knob turned: its name and value", any(re.match(r"FEEDBACK [-+]?\d+DB$", s[2]) for s in kn), kn)
-check("PLAY, STOP", [s[2] for s in said if 9500 <= s[0] < 11000] == ["PLAY", "STOP"],
+check("PLAY, PLAY (2.2.1: nothing to sequence: the four drones held, with T1's own sound, then let go)",
+      [s[2] for s in said if 9500 <= s[0] < 11000][::max(1, len([s for s in said if 9500 <= s[0] < 11000]) - 1)] ==
+      ["FOUR DRONES T1-T4", "DRONES LET GO"],
       [s for s in said if 9500 <= s[0] < 11000])
 row = [s for s in said if 11500 <= s[0] < 13500]
 check("SAVE: the list's row with its place", any(re.search(r"SLOT 1 EMPTY, 1 OF \d+", s[2]) for s in row), row)

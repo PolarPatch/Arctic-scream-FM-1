@@ -21,7 +21,9 @@
 #define UI_M0 RGB(0x45, 0x60, 0x6e)             /* mid */
 #define UI_L0 RGB(0x7f, 0xa8, 0xb8)             /* light */
 #define UI_W RGB(0xea, 0xf6, 0xfa)              /* white */
-static uint32_t ui_force;                       /* (2.0: everything drawn again: back from GUOVSSAHAS) */
+static uint32_t ui_force;                       /* (2.0: everything drawn again: back from GUOVSSAHAS; 2.2.1: 2, only
+                                                 * for the screen mirror: what clears the screen goes to it alone, the
+                                                 * panel keeps its pixels, so it does not flash) */
 static uint16_t ui_d = UI_D0, ui_m = UI_M0, ui_l = UI_L0;   /* dark, mid, light as the page is drawn: tinted on ENV,
                                                  * LFO, EDIT and SEQ (ui_tint) */
 #define UI_D ui_d
@@ -356,6 +358,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         ui_3(S->val, ui_pc(v));
         return;
     case PG_SOURCE:
+        if (k == 2u) { ui_3(S->val, ui_pc(v)); return; }   /* (2.2.1) MORPH */
         put_s(S->val, k ? (v ? "ON" : "OFF") : ENGINES[clamp(v, 0, NENG - 1)]->name);
         for (char *c = S->val; !k && *c; c++)   /* (2.1.6: "Luovos boazu" in the knob: "Luovos") */
             if (*c == ' ') { *c = 0; break; }
@@ -372,6 +375,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         else if (v == SCR_AUR) S->fill = 8, put_s(S->val, "GUOVS");   /* (2.0: the northern lights) */
         else if (v == SCR_PIC) S->fill = 8, put_s(S->val, "GOVVA");   /* (2.2: the moving picture) */
         else if (v == SCR_NORD) S->fill = 8, put_s(S->val, "GUOV2");   /* (2.2: GUOVSAGIS, nordlys.c) */
+        else if (v == SCR_PERS) S->fill = 8, put_s(S->val, "BARRU");   /* (2.2: BARRU, nordlys.c) */
         else if (v) S->fill = (uint8_t)(2 * v), put_s(put_u(S->val, SCR_S[clamp(v, 0, NSCR - 1)] / 60u), "M");
         else S->fill = 8, put_s(S->val, "NVR");
         return;
@@ -497,8 +501,8 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         return;
     case PG_HOME:                               /* the selected track's, as the knobs (Arctic Scream p0larpatch;
                                                  * showed the four tracks' LEVELs here): VOLUME (MUTE), CUTOFF ("OPEN",
-                                                 * "2.4K", "450"), WARP, MORPH */
-        if (k == 0u && (trk_quiet >> sel & 1u)) { put_s(S->val, "MUTE"); S->dim = 1; return; }
+                                                 * "2.4K", "450"), WARP, DISTANCE; (2.2.1) BORGA first, VOLUME and MORPH before */
+        if (k == 0u) { ui_3(S->val, (uint32_t)clamp(v, 0, 100)); return; }   /* (2.2.1: BORGA, 0 .. 100) */
         if (k == 1u) {
             uint32_t hz = CUTOFF_HZ[clamp(v, 0, 127)];
             if (v >= 127) put_s(S->val, "OPEN");
@@ -1110,35 +1114,6 @@ static void pic_voice(void)
         if (at[k] >= 0 && at[k] < 55) ui_rect(PX0 + at[k] * 4, y[at[k]] - 3, 5, 5, UI_KC[k]);
 }
 
-/* WHEEL: the nine drawbars as standing ribbons of light, as tall as they are pulled out, swaying (DRIVE: wilder), the
- * PERC bar's tip flashing, CLICK sparks over the tips; the subs in amber, the fundamentals' in their blue, the rest teal */
-static void pic_wheel(void)
-{
-    static const uint8_t KIND[9] = {2, 2, 0, 1, 1, 1, 1, 1, 1};   /* (16', 5 1/3': subs; 8': the fundamental) */
-    const volatile int32_t *p = trk[sel].p[ENG_WHEEL];
-    uint32_t reg = (uint32_t)clamp(p[0], 0, 15), perc = (uint32_t)clamp(p[1], 0, 6), k;
-    int32_t pk = perc ? (int32_t)(3u + ((perc - 1u) & 1u)) : -1, ck = clamp(p[2], 0, 127), dv = clamp(p[3], 0, 127), i;
-    ui_caption(N_DRW_REG[reg], perc ? N_DRW_PERC[perc] : "PERC OFF");
-    for (k = 0; k < 9u; k++) {
-        int32_t lv = DRW_REG[reg][k] - '0', h, n, x[24], x0 = PX0 + 12 + (int32_t)k * 24;
-        uint16_t c = KIND[k] == 2u ? BW_AMBER : KIND[k] == 0u ? UI_KC[0] : UI_KC[1];
-        if (perc && k == 8u) lv = 0;            /* (PERC on: the 1' bar is off) */
-        h = 6 + lv * 11, n = h / 4 + 1;
-        for (i = 0; i < n && i < 24; i++) {
-            int32_t sw = 1 + (n - i) * (3 + dv / 32) / n;
-            x[i] = x0 + hw_wave(((uint32_t)(i * 9 + (int32_t)k * 41) + hw_ph * (2u + (uint32_t)dv / 48u)) & 255u) * sw / 64;
-        }
-        for (i = 0; i < n && i < 24; i++) x[i] -= 2;   /* (a beam: two ribbons side by side) */
-        ui_glow_v(144 - h, 4, x, (uint32_t)(n < 24 ? n : 24), lv ? ui_mix(UI_K, c, 9, 16) : ui_mix(UI_K, c, 3, 16));
-        for (i = 0; i < n && i < 24; i++) x[i] += 3;
-        ui_glow_v(144 - h, 4, x, (uint32_t)(n < 24 ? n : 24), lv ? c : ui_mix(UI_K, c, 4, 16));
-        if ((int32_t)k == pk)                   /* (PERC: a struck tip, fading and struck again) */
-            ui_rect(x[0] - 2, 142 - h, 5, 5, ui_mix(UI_K, ui_acc, 16u - (hw_ph & 15u), 16u));
-        else ui_rect(x[0] - 1, 143 - h, 3, 3, lv ? UI_W : UI_D0);
-        if (lv && ck && ((hw_ph + k * 5u) % (1u + 12u - (uint32_t)ck / 12u)) == 0u)   /* (CLICK: a spark) */
-            ui_rect(x[0] - 1 + (int32_t)(hw_ph % 5u) - 2, 136 - h - (int32_t)(hw_ph % 7u), 2, 2, UI_W);
-    }
-}
 
 /* PHYS: the model's body, ringing: a string swinging in its modes (STRUCTURE adds the higher ones), struck and dying
  * away as DAMP lets it, or held swinging by BOW; a bar on its two cords bending; a drum head's rings running out
@@ -1533,7 +1508,8 @@ static void pic_source(void)                    /* the nine sources, the track's
     int32_t i, e = (int32_t)sel_eng();
     ui_caption("SOURCE", 0);
     for (i = 0; i < (int32_t)NENG; i++) {
-        int32_t y = 43 + i * 11;                /* (2.1.6: eleven of them, 11 px apart) */
+        int32_t y = 43 + (i - (i > ENG_WHEEL)) * 11;   /* (2.1.6: eleven of them, 11 px apart; 2.2.1: ten, WHEEL gone) */
+        if (i == ENG_WHEEL) continue;
         if (i == e) ui_rect(PX0, y - 2, 108, 11, UI_D);
         ui_text(PX0 + 4, y, i == e ? ">" : " ", 1, ui_acc);
         ui_text(PX0 + 16, y, ENGINES[i]->name, 1, i == e ? ui_acc : UI_M);
@@ -1541,6 +1517,12 @@ static void pic_source(void)                    /* the nine sources, the track's
     ui_text(140, 60, "LATCH", 1, UI_M);
     ui_rect(140, 74, 64, 24, trk[sel].latch ? ui_acc : UI_D);
     ui_text(140 + (trk[sel].latch ? 16 : 8), 78, trk[sel].latch ? "ON" : "OFF", 2, trk[sel].latch ? UI_K : UI_L);
+    {                                           /* (2.2.1) MORPH, from HOME: a bar */
+        int32_t m = clamp(trk[sel].morph, 0, 127);
+        ui_text(140, 112, "MORPH", 1, UI_M);
+        ui_rect(140, 126, 64, 6, UI_D);
+        if (m) ui_rect(140, 126, 1 + m * 63 / 127, 6, ui_acc);
+    }
 }
 
 static void pic_env(void)                       /* Env: the shape of the track's ATTACK, DECAY, SUSTAIN, RELEASE as a
@@ -2487,7 +2469,6 @@ static void ui_pic_draw0(void)
         case ENG_FM: pic_fm(); return;
         case ENG_SAMPLE: pic_sample(); return;
         case ENG_VOICE: pic_voice(); return;
-        case ENG_WHEEL: pic_wheel(); return;
         case ENG_PHYS: pic_phys(); return;
         case ENG_HOWL: pic_howl(); return;
         case ENG_BIEGGA: pic_biegga(); return;
@@ -2738,9 +2719,11 @@ static void ui_update(int32_t oct)
         return;
     }
     if (all) {
-        if (shown_page == 0xFFFFFFFFu || cv_mono != shown_mono || ui_force)   /* (after the boot screen: all of it cleared once;
-                                                 * MONO on or off: again) */
+        if (shown_page == 0xFFFFFFFFu || cv_mono != shown_mono || ui_force == 1u)   /* (after the boot screen: all of it
+                                                 * cleared once; MONO on or off: again) */
             lcd_fill(0, 0, 240, 240, cv_mono ? C_BLACK : UI_K);
+        else if (ui_force)                      /* (2.2.1: the mirror's: cleared there only, as before; not the panel) */
+            mr_fill(0, 0, 240, 240, cv_mono ? C_BLACK : UI_K);
         shown_page = page, shown_acc = ui_acc, shown_mono = cv_mono, ui_force = 0;
         for (k = 0; k < 4u; k++) ui_slab_shown[k].lab[0] = '\x01';
         pic_key = ~ui_pic_key();
@@ -2842,9 +2825,13 @@ static void ui_govva(uint32_t now)
     static uint32_t t_last, shown;
     uint32_t id = set.scr == SCR_AUR ? pic_named("tundra_aurora") : yr_on() ? yr_pic() : pic_of_track(sel);
     if (now - t_last < UI_GOVVA_MS) return;
-    if (now - t_last > 1000u || ui_force)       /* (its first frame, or everything asked for again (2.1.5: a screen
-                                                 * mirror's): the screen black once, the picture at once) */
-        ui_region(0, 0, 240, 240, UI_K, 0), shown = 0, gv_f = 16, ui_force = 0;
+    if (now - t_last > 1000u || ui_force) {     /* (its first frame, or everything asked for again (2.1.5: a screen
+                                                 * mirror's): the screen black once, the picture at once; 2.2.1: the
+                                                 * mirror's black to it alone, the panel not blinking) */
+        if (ui_force == 2u && now - t_last <= 1000u) mr_fill(0, 0, 240, 240, UI_K);
+        else ui_region(0, 0, 240, 240, UI_K, 0);
+        shown = 0, gv_f = 16, ui_force = 0;
+    }
     else if (shown != id + 1u) gv_old = shown - 1u, gv_t0 = now, gv_f = 0;   /* (2.2: another: it melts in) */
     if (gv_f < 16u) gv_f = (now - gv_t0) * 16u / GV_MELT_MS, gv_f = gv_f > 16u ? 16u : gv_f;
     t_last = now, shown = id + 1u;

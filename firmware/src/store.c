@@ -5,7 +5,7 @@
  *   (a sound saved before the LFO: DEPTH 0), FM: its own patch (FM ALGO, FM OP; saved before: the PATCH as built);
  *   its CATEGORY
  *   and its number in it (the name: "DRONE 03"); saved before step 24 (128 slots of 32 B): made 64 of 64 B once at power-on, the first 64
- *   where they were, those past them into empty slots (snd_moved; no room: snd_lost). SND_FACTORY: the 40 factory sounds (in the image, read-only, their own
+ *   where they were, those past them into empty slots (snd_moved; no room: snd_lost). SND_FACTORY: the 28 factory sounds (in the image, read-only, their own
  *   names), first in PRESETS' lists; SAVE > SOUNDS lists, saves and clears the user's only
  *   the working project, saved by itself (autosave: arctic.c), in two objects, each in a pair of sectors written in
  *   turn (a cut save leaves the other copy):
@@ -123,41 +123,28 @@ _Static_assert(SND_N * SND_SIZE <= 4096u && OBJ_HDR + WORK_PK + 4u <= 4096u && 4
     {SND_MAGIC1, c, n, e, k0, k1, k2, k3, a, d, s, r, (la) | (bo) << 1, ch, lr, (ld) | ((st) >> 6 & 1) << 7,         \
      (lt) | (go) << 4 | ((st) >> 5 & 1) << 7, (ls) | ((st) & 31) << 3}
 static const uint8_t SND_FACTORY[][SND_FSIZE] = {
-    /* PADS */
+    /* PADS (2.2.1, after FM1 Dark's lesson, a drone machine: 15 sounds of the plucked, struck and played kind gone,
+     * SNOW VEIL, LICHEN, SNOWDRIFT, ARCTIC HUM, ICE BELL, CRYSTAL HARP, the strings and brass but SVALBARD CELLO,
+     * SIGNAL FLARE, and the voices but AURORA CHOIR: what is left holds) */
     FSND(CAT_PAD, 1, ENG_VA, 2, 70, 62, 20, 105, 100, 110, 100, 1, 0x11, 30, 15, 5, 0),     /* POLAR NIGHT */
-    FSND(CAT_PAD, 2, ENG_VA, 0, 25, 50, 10, 95, 90, 115, 95, 1, 0x13, 35, 10, 5, 6),        /* SNOW VEIL */
-    FSND(CAT_PAD, 3, ENG_FM, 2, 90, 100, 60, 100, 90, 110, 105, 1, 0x27, 70, 15, 4, 1),     /* GLACIER PAD */
-    FSND(CAT_PAD, 4, ENG_PHASE, 5, 0, 60, 8, 110, 100, 120, 100, 1, 0x06, 40, 10, 5, 0),    /* MIDNIGHT SUN */
-    FSND(CAT_PAD, 5, ENG_VA, 0, 45, 60, 25, 90, 90, 110, 95, 1, 0x04, 35, 1, 0, 6),         /* LICHEN */
-    FSND(CAT_PAD, 6, ENG_FM, 2, 40, 64, 30, 95, 90, 115, 100, 1, 0x11, 40, 0, 0, 0),        /* SNOWDRIFT */
+    FSND(CAT_PAD, 2, ENG_FM, 2, 90, 100, 60, 100, 90, 110, 105, 1, 0x27, 70, 15, 4, 1),     /* GLACIER PAD */
+    FSND(CAT_PAD, 3, ENG_PHASE, 5, 0, 60, 8, 110, 100, 120, 100, 1, 0x06, 40, 10, 5, 0),    /* MIDNIGHT SUN */
     /* DRONES */
     FSND(CAT_DRONE, 1, ENG_VA, 0, 15, 50, 0, 100, 90, 120, 105, 1, 0x05, 20, 8, 1, 0),      /* PERMAFROST */
     FSND(CAT_DRONE, 2, ENG_VA, 1, 5, 52, 30, 100, 90, 120, 110, 1, 0x05, 25, 30, 5, 0),     /* DEEP FJORD */
     FSND(CAT_DRONE, 3, ENG_PHYS, 0, 100, 120, 60, 90, 90, 90, 100, 1, 0x05, 70, 20, 6, 5),  /* CRACKING ICE */
-    FSND(CAT_DRONE, 4, ENG_WHEEL, 0, 0, 10, 0, 70, 40, 60, 90, 1, 0x05, 15, 0, 1, 0),       /* ARCTIC HUM */
-    FSND(CAT_DRONE, 5, ENG_VOICE, 96, 6, 100, 90, 90, 90, 115, 100, 1, 0x05, 115, 30, 1, 5), /* SOLAR WIND */
-    FSND(CAT_DRONE, 6, ENG_FM, 1, 50, 64, 12, 95, 90, 120, 100, 1, 0x05, 40, 0, 0, 0),      /* UNDER THE ICE */
+    FSND(CAT_DRONE, 4, ENG_VOICE, 96, 6, 100, 90, 90, 90, 115, 100, 1, 0x05, 115, 30, 1, 5), /* SOLAR WIND */
+    FSND(CAT_DRONE, 5, ENG_FM, 1, 50, 64, 12, 95, 90, 120, 100, 1, 0x05, 40, 0, 0, 0),      /* UNDER THE ICE */
     /* BELLS & METAL */
-    /* (2.0: FROST CHIME and STARLIGHT gone, room for RIDDU and POLAR STILL) */
-    FSND(CAT_BELL, 1, ENG_FM, 0, 64, 90, 10, 0, 120, 0, 110, 0, 0x00, 40, 0, 0, 0),         /* ICE BELL */
-    FSND(CAT_BELL, 2, ENG_PHYS, 0, 110, 115, 0, 0, 90, 127, 110, 0, 0x00, 40, 0, 0, 0),     /* ICEBERG GONG */
-    FSND(CAT_BELL, 3, ENG_FM, 0, 85, 30, 20, 80, 100, 70, 95, 0, 0x00, 40, 0, 0, 0),        /* CRYSTAL HARP */
-    FSND(CAT_BELL, 4, ENG_PHYS, 0, 70, 110, 45, 85, 90, 90, 100, 0, 0x00, 40, 0, 0, 0),     /* BOWED ICICLE */
+    /* (2.0: FROST CHIME and STARLIGHT gone, room for RIDDU and POLAR STILL; 2.2.1: ICE BELL, CRYSTAL HARP gone: the two
+     * that ring long kept) */
+    FSND(CAT_BELL, 1, ENG_PHYS, 0, 110, 115, 0, 0, 90, 127, 110, 0, 0x00, 40, 0, 0, 0),     /* ICEBERG GONG */
+    FSND(CAT_BELL, 2, ENG_PHYS, 0, 70, 110, 45, 85, 90, 90, 100, 0, 0x00, 40, 0, 0, 0),     /* BOWED ICICLE */
     /* CHOIRS & VOICES */
     FSND(CAT_VOICE, 1, ENG_VOICE, 0, 14, 30, 40, 85, 90, 90, 95, 0, 0x12, 100, 1, 0, 0),    /* AURORA CHOIR */
-    FSND(CAT_VOICE, 2, ENG_VOICE, 120, 4, 90, 45, 75, 80, 65, 90, 0, 0x05, 40, 0, 0, 0),    /* TUNDRA VOICES */
-    FSND(CAT_VOICE, 3, ENG_VOICE, 20, 14, 20, 110, 80, 90, 115, 95, 0, 0x13, 35, 10, 3, 6), /* BLIZZARD BREATH */
-    FSND(CAT_VOICE, 4, ENG_VOICE, 64, 10, 45, 30, 90, 95, 65, 100, 0, 0x01, 25, 100, 3, 0), /* NORTHERN CALL */
-    FSND(CAT_VOICE, 5, ENG_FM, 2, 70, 64, 40, 85, 90, 115, 95, 0, 0x12, 95, 1, 0, 0),       /* EMPTY HORIZON */
     /* STRINGS & BRASS */
-    FSND(CAT_OTHER, 1, ENG_PHYS, 1, 64, 110, 70, 100, 100, 65, 95, 0, 0x00, 40, 0, 0, 0),   /* TUNDRA STRINGS */
-    FSND(CAT_OTHER, 2, ENG_VA, 0, 20, 70, 15, 65, 85, 105, 75, 0, 0x00, 100, 1, 0, 0),      /* ICEBREAKER */
-    FSND(CAT_OTHER, 3, ENG_FM, 3, 85, 64, 15, 75, 90, 115, 85, 0, 0x00, 40, 0, 0, 0),       /* FOG HORN */
-    FSND(CAT_OTHER, 4, ENG_PHYS, 1, 50, 115, 60, 85, 95, 70, 95, 1, 0x00, 95, 1, 0, 0),     /* SVALBARD CELLO */
-    FSND(CAT_OTHER, 5, ENG_VA, 2, 40, 75, 5, 90, 90, 115, 95, 0, 0x00, 70, 1, 0, 0),        /* NORTH STRINGS */
-    /* KEYS (2.0: SIGNAL FLARE alone; ICE ORGAN, BASE CAMP, the other keys, leads and plucks gone: a drone machine) */
-    FSND(CAT_KEYS, 1, ENG_VA, 1, 6, 55, 10, 40, 90, 110, 75, 0, 0x00, 40, 0, 0, 0),         /* SIGNAL FLARE */
-    /* TEXTURES */
+    FSND(CAT_OTHER, 1, ENG_PHYS, 1, 50, 115, 60, 85, 95, 70, 95, 1, 0x00, 95, 1, 0, 0),     /* SVALBARD CELLO */
+        /* TEXTURES */
     FSND(CAT_TEXTURE, 1, ENG_VOICE, 96, 12, 0, 127, 100, 90, 120, 105, 1, 0x00, 30, 90, 4, 0), /* WIND OVER ICE */
     /* (2.0) Biegga, the wind: LATCH ON, a gentle wind, gusting a little, its TONE drifting on the LFO, a breeze
      * rising over 4 bars; RIDDU (North Sami: a gale), the storm: hard gusts, the howl and the snow up, HOWL drifting */
@@ -165,39 +152,37 @@ static const uint8_t SND_FACTORY[][SND_FSIZE] = {
     FSNDD(CAT_TEXTURE, 3, ENG_BIEGGA, 120, 95, 85, 60, 90, 90, 127, 100, 1, 0x00, 30, 30, 4, 6, 60, 40, 3),  /* RIDDU */
     /* HOWLS (Arctic Scream p0larpatch: the HOWL source, after Audrey II, together at the end of DRONE; LATCH ON, slow in and out; the LFO on BODY, DAMP,
      * FEEDBACK or TRK CUTOFF, wandering) */
-    FSNDD(CAT_DRONE, 7, ENG_HOWL, 92, 70, 50, 40, 90, 90, 127, 110, 1, 0x00, 30, 25, 4, 6, 60, 0, 4),  /* POLAR HOWL */
-    FSNDD(CAT_DRONE, 8, ENG_HOWL, 100, 95, 62, 85, 70, 90, 127, 105, 1, 0x00, 45, 35, 4, 5, 70, 0, 4), /* WENDIGO */
-    FSNDD(CAT_DRONE, 9, ENG_HOWL, 112, 40, 35, 60, 60, 90, 120, 100, 1, 0x00, 20, 20, 5, 0, 50, 0, 4), /* FROZEN SCREAM */
-    FSNDD(CAT_DRONE, 10, ENG_HOWL, 88, 106, 95, 20, 110, 90, 127, 115, 1, 0x00, 25, 40, 9, 6, 75, 0, 4), /* WHITEOUT */
-    FSNDD(CAT_DRONE, 11, ENG_HOWL, 104, 8, 30, 105, 40, 90, 110, 90, 1, 0x00, 60, 30, 4, 4, 55, 0, 4),  /* DEAD SIGNAL */
+    FSNDD(CAT_DRONE, 6, ENG_HOWL, 92, 70, 50, 40, 90, 90, 127, 110, 1, 0x00, 30, 25, 4, 6, 60, 0, 4),  /* POLAR HOWL */
+    FSNDD(CAT_DRONE, 7, ENG_HOWL, 100, 95, 62, 85, 70, 90, 127, 105, 1, 0x00, 45, 35, 4, 5, 70, 0, 4), /* WENDIGO */
+    FSNDD(CAT_DRONE, 8, ENG_HOWL, 112, 40, 35, 60, 60, 90, 120, 100, 1, 0x00, 20, 20, 5, 0, 50, 0, 4), /* FROZEN SCREAM */
+    FSNDD(CAT_DRONE, 9, ENG_HOWL, 88, 106, 95, 20, 110, 90, 127, 115, 1, 0x00, 25, 40, 9, 6, 75, 0, 4), /* WHITEOUT */
+    FSNDD(CAT_DRONE, 10, ENG_HOWL, 104, 8, 30, 105, 40, 90, 110, 90, 1, 0x00, 60, 30, 4, 4, 55, 0, 4),  /* DEAD SIGNAL */
     /* (2.0) POLAR STILL: WHITEOUT's calm sister: the loop awake and steady, hardly drifting (the LFO slow and
      * shallow, BORGA low), slow in and slower out; for a long JIEHKKI piece where little happens */
-    FSNDD(CAT_DRONE, 14, ENG_HOWL, 92, 100, 95, 20, 115, 90, 127, 120, 1, 0x00, 10, 12, 9, 6, 25, 0, 5),  /* POLAR STILL */
+    FSNDD(CAT_DRONE, 11, ENG_HOWL, 92, 100, 95, 20, 115, 90, 127, 120, 1, 0x00, 10, 12, 9, 6, 25, 0, 5),  /* POLAR STILL */
     /* III: three Holvut voices in a CLUSTER chord (SPREAD), their semitone rubbing, dark (DAMP), BODY drifting on the LFO,
      * waking over 8 bars; a horrorscape for a held key around C4 */
-    FSNDD(CAT_DRONE, 13, ENG_HOWL, 95, 62, 88, 55, 100, 90, 127, 115, 1, 0xAA, 14, 30, 4, 6, 65, 35, 4), /* III */
-    FSNDD(CAT_DRONE, 12, ENG_HOWL, 96, 55, 75, 70, 95, 90, 51, 110, 1, 0x00, 35, 30, 3, 6, 65, 0, 4),  /* ICE WRAITH */
+    FSNDD(CAT_DRONE, 12, ENG_HOWL, 95, 62, 88, 55, 100, 90, 127, 115, 1, 0xAA, 14, 30, 4, 6, 65, 35, 4), /* III */
+    FSNDD(CAT_DRONE, 13, ENG_HOWL, 96, 55, 75, 70, 95, 90, 51, 110, 1, 0x00, 35, 30, 3, 6, 65, 0, 4),  /* ICE WRAITH */
     /* (2.1.6) DEEP's: from below, calm, drawn out (after the dark drones of Caravel's DRONE, measured: most of it under
      * 320 Hz, a slow swell): SARVVIS (North Sami: a reindeer bull) two octaves under, warm (2.1.6: COUPLE down, 110 -> 25: smooth, a drone), its level swelling on
      * a slow LFO; GODDI (the wild reindeer) the rub (a minor second over two octaves under), COUPLE drifting; LUOVOS (loose,
      * roaming free) an octave under and a fifth over, purer, TONE slowly opening and closing (sanit.oahpa.no) */
-    FSNDD(CAT_DRONE, 15, ENG_DEEP, 85, 25, 60, 58, 112, 90, 127, 118, 1, 0x00, 8, 18, 1, 0, 40, 0, 0),   /* SARVVIS */
-    FSNDD(CAT_DRONE, 16, ENG_DEEP, 127, 40, 95, 50, 104, 90, 127, 122, 1, 0x00, 6, 30, 4, 6, 50, 10, 0),  /* GODDI */
-    FSNDD(CAT_DRONE, 17, ENG_DEEP, 42, 15, 60, 72, 108, 90, 127, 115, 1, 0x00, 7, 25, 6, 0, 30, 0, 0),   /* LUOVOS */
+    FSNDD(CAT_DRONE, 14, ENG_DEEP, 85, 25, 60, 58, 112, 90, 127, 118, 1, 0x00, 8, 18, 1, 0, 40, 0, 0),   /* SARVVIS */
+    FSNDD(CAT_DRONE, 15, ENG_DEEP, 127, 40, 95, 50, 104, 90, 127, 122, 1, 0x00, 6, 30, 4, 6, 50, 10, 0),  /* GODDI */
+    FSNDD(CAT_DRONE, 16, ENG_DEEP, 42, 15, 60, 72, 108, 90, 127, 115, 1, 0x00, 7, 25, 6, 0, 30, 0, 0),   /* LUOVOS */
     /* (2.1.6) MANDALORIA: the user's own HOWL sound (MANDALORIA.arcticsound), a factory sound now: the loop awake on
      * its own once a key wakes it, KNOB 2 wandering on the LFO */
-    FSNDD(CAT_DRONE, 18, ENG_HOWL, 96, 63, 68, 78, 56, 31, 61, 48, 1, 0x00, 35, 31, 4, 4, 0, 0, 0),     /* MANDALORIA */
+    FSNDD(CAT_DRONE, 17, ENG_HOWL, 96, 63, 68, 78, 56, 31, 61, 48, 1, 0x00, 35, 31, 4, 4, 0, 0, 0),     /* MANDALORIA */
     /* (2.2) EALLU (North Sami: a reindeer herd): Luovos boazu at CELL, LATCH on: the first key the anchor, at its
      * note; every key after it wakes one of the herd at its note (again: it goes), COUPLE making the rough ones rub,
      * TONE slowly opening and closing, a long RELEASE for the ones let go */
-    FSNDD(CAT_DRONE, 19, ENG_DEEP, 128, 40, 70, 88, 100, 90, 127, 118, 1, 0x00, 7, 25, 6, 0, 30, 0, 0),  /* EALLU */
+    FSNDD(CAT_DRONE, 18, ENG_DEEP, 128, 40, 70, 88, 100, 90, 127, 118, 1, 0x00, 7, 25, 6, 0, 30, 0, 0),  /* EALLU */
 };
 static const char *const SND_FNAME[] = {
-    "POLAR NIGHT", "SNOW VEIL", "GLACIER PAD", "MIDNIGHT SUN", "LICHEN", "SNOWDRIFT", "PERMAFROST", "DEEP FJORD",
-    "CRACKING ICE", "ARCTIC HUM", "SOLAR WIND", "UNDER THE ICE", "ICE BELL", "ICEBERG GONG",
-    "CRYSTAL HARP", "BOWED ICICLE", "AURORA CHOIR", "TUNDRA VOICES", "BLIZZARD BREATH", "NORTHERN CALL",
-    "EMPTY HORIZON", "TUNDRA STRINGS", "ICEBREAKER", "FOG HORN", "SVALBARD CELLO", "NORTH STRINGS", "SIGNAL FLARE",
-    "WIND OVER ICE", "BIEGGA", "RIDDU", "POLAR HOWL", "WENDIGO", "FROZEN SCREAM", "WHITEOUT", "DEAD SIGNAL", "POLAR STILL", "III", "ICE WRAITH",
+    "POLAR NIGHT", "GLACIER PAD", "MIDNIGHT SUN", "PERMAFROST", "DEEP FJORD", "CRACKING ICE", "SOLAR WIND",
+    "UNDER THE ICE", "ICEBERG GONG", "BOWED ICICLE", "AURORA CHOIR", "SVALBARD CELLO", "WIND OVER ICE", "BIEGGA",
+    "RIDDU", "POLAR HOWL", "WENDIGO", "FROZEN SCREAM", "WHITEOUT", "DEAD SIGNAL", "POLAR STILL", "III", "ICE WRAITH",
     "SARVVIS", "GODDI", "LUOVOS", "MANDALORIA", "EALLU",
 };   /* (16 characters at most: the header beside HOME's tempo) */
 #define SND_NFACT (sizeof SND_FACTORY / sizeof SND_FACTORY[0])
@@ -244,6 +229,21 @@ static void ch_unpack(uint32_t t, uint32_t b)
 }
 
 /* a track's LFO in 4 bytes: RATE, DEPTH, DESTINATION, SHAPE (all 0: DEPTH 0, as a save from before it) */
+/* (2.2.1) HOME's DISTANCE, 7 bits, in the top bits of a track's ENV 2 (a: LOOP, ONSET, SPREAD, DETUNE) and three of its
+ * Jiekna's (b): bytes whose values never reach 128. Saved before it: 0, as near as it was */
+static void dist_pk(uint8_t *a, uint8_t *b, uint32_t t)
+{
+    uint32_t d = (uint32_t)clamp(trk[t].dist, 0, 127), k;
+    for (k = 0; k < 4u; k++) a[k] = (uint8_t)((a[k] & 127u) | (d >> k & 1u) << 7);
+    for (k = 0; k < 3u; k++) b[k] = (uint8_t)((b[k] & 127u) | (d >> (4u + k) & 1u) << 7);
+}
+static int32_t dist_uk(const uint8_t *a, const uint8_t *b)
+{
+    uint32_t d = 0, k;
+    for (k = 0; k < 4u; k++) d |= (uint32_t)(a[k] >> 7) << k;
+    for (k = 0; k < 3u; k++) d |= (uint32_t)(b[k] >> 7) << (4u + k);
+    return (int32_t)d;
+}
 static void lfo_pk(uint8_t *q, uint32_t t)
 {
     q[0] = (uint8_t)clamp(trk[t].lfo_rate, 0, 127), q[1] = (uint8_t)clamp(trk[t].lfo_depth, 0, 100);
@@ -399,7 +399,7 @@ static uint8_t snd_latch_off;                   /* SYSTEM 3's LATCH ALWAYS OFF: 
                                                  * LATCH OFF (arctic.c's sys_sync) */
 static void snd_apply(const uint8_t *r, uint32_t t)   /* a sound record into track t (a new source: its notes go over) */
 {
-    uint32_t k, e = r[3] < NENG ? r[3] : 0u, la;
+    uint32_t k, e = eng_ok(r[3]), la;
     for (k = 0; k < 4u; k++) {                  /* (within the knobs' ranges: a sound the editor wrote, a
                                                  * broken one, can't put a value past them, nor a filter out of control) */
         trk[t].p[e][k] = clamp(r[4 + k], 0, ENGINES[e]->max[k]);
@@ -515,7 +515,8 @@ static const uint8_t *uk_track(const uint8_t *q0, uint32_t t, int isr, uint32_t 
     for (k = 0; k < 28u; k++) trk[t].hw_x[k / 7u] |= (int32_t)(q[1 + k] >> 7) << (k % 7u), q[1 + k] &= 127u;
     for (e = 0; e < PK_ENG; e++)                /* (every value loaded within its knob's range: a broken save
                                                  * can't put one past it) */
-        for (k = 0; k < 4u; k++) trk[t].p[e][k] = clamp(q[1 + e * 4u + k], 0, ENGINES[e]->max[k]);
+        for (k = 0; k < 4u; k++) trk[t].p[e][k] = clamp(q[1 + e * 4u + k], 0, e == ENG_WHEEL ? 127 : ENGINES[e]->max[k]);   /* (2.2.1:
+                                                 * WHEEL's kept as saved, its engine gone) */
     for (k = 0; k < 4u; k++) trk[t].p[ENG_HOWL][k] = clamp(q[52 + k], 0, ENGINES[ENG_HOWL]->max[k]);
     for (k = 0; k < 4u; k++) trk[t].env[k] = clamp(q[33 + k], 0, 127);
     if (trk[t].latch && !(q[37] & 1u)) {               /* (LATCH ON -> OFF: its latched notes released; at the bar, now) */
@@ -536,8 +537,8 @@ static const uint8_t *uk_track(const uint8_t *q0, uint32_t t, int isr, uint32_t 
     trk[t].arp_oct = clamp(q[46] & 7u, 1, 4), trk[t].arp_gate = clamp(q[47], 10, 100);
     trk[t].arp = (int32_t)(q[44] >> 7 & 1u);    /* (on or off: arp.c's arp_watch starts it empty) */
     lfo_uk(q + 48, t);
-    if (trk[t].eng != (int32_t)q[0] && q[0] < NENG) {
-        trk[t].eng = q[0];
+    if (trk[t].eng != (int32_t)eng_ok(q[0])) {
+        trk[t].eng = (int32_t)eng_ok(q[0]);
         if (isr) restart_track(t);
         else nq_put(NQ_RESTART, t, 0);
     }
@@ -639,6 +640,7 @@ static void pk_work(uint8_t *q)
         q[32 + t * 4u] = (uint8_t)clamp(trk[t].e_loop, 0, NELOOP - 1), q[33 + t * 4u] = (uint8_t)clamp(trk[t].e_onset, 0, 100);
         q[34 + t * 4u] = (uint8_t)clamp(trk[t].spread, 0, 100), q[35 + t * 4u] = (uint8_t)clamp(trk[t].detune, 0, 100);
         for (k = 0; k < 4u; k++) q[48 + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_JIEKNA][k], 0, 127);   /* (Jiekna) */
+        dist_pk(q + 32 + t * 4u, q + 48 + t * 4u, t);   /* (2.2.1: DISTANCE in their top bits) */
         for (k = 0; k < 4u; k++) q[64 + t * 4u + k] = (uint8_t)clamp(trk[t].p[ENG_DEEP][k], 0, ENGINES[ENG_DEEP]->max[k]);   /* (2.1.6, version
                                                  * 12: DEEP) */
     }
@@ -678,9 +680,10 @@ static void uk_work(const uint8_t *q, uint32_t f, const uint16_t *vs)   /* (f: U
         for (t = 0; t < NT; t++) {              /* (2.2, version 11: ENV 2; before it: off) */
             const uint8_t *y = x + 32u + t * 4u;
             int on = ex >= 64u;
-            trk[t].e_loop = on ? clamp(y[0], 0, NELOOP - 1) : 0, trk[t].e_onset = on ? clamp(y[1], 0, 100) : 0;
-            trk[t].spread = on ? clamp(y[2], 0, 100) : 0, trk[t].detune = on ? clamp(y[3], 0, 100) : 0;
-            for (k = 0; k < 4u; k++) trk[t].p[ENG_JIEKNA][k] = ex >= 64u ? clamp(x[48u + t * 4u + k], 0, 127) : T0.p[ENG_JIEKNA][k];
+            trk[t].e_loop = on ? clamp(y[0] & 127u, 0, NELOOP - 1) : 0, trk[t].e_onset = on ? clamp(y[1] & 127u, 0, 100) : 0;
+            trk[t].spread = on ? clamp(y[2] & 127u, 0, 100) : 0, trk[t].detune = on ? clamp(y[3] & 127u, 0, 100) : 0;
+            for (k = 0; k < 4u; k++) trk[t].p[ENG_JIEKNA][k] = ex >= 64u ? clamp(x[48u + t * 4u + k] & 127u, 0, 127) : T0.p[ENG_JIEKNA][k];
+            trk[t].dist = on ? dist_uk(y, x + 48u + t * 4u) : 0;   /* (2.2.1) */
             for (k = 0; k < 4u; k++) trk[t].p[ENG_DEEP][k] = ex >= 80u ? clamp(x[64u + t * 4u + k], 0, ENGINES[ENG_DEEP]->max[k]) : T0.p[ENG_DEEP][k];
         }
         if (globals) {
@@ -727,6 +730,7 @@ static void pk_slot_e2(uint32_t s)
         b[0] = (uint8_t)clamp(trk[t].e_loop, 0, NELOOP - 1), b[1] = (uint8_t)clamp(trk[t].e_onset, 0, 100);
         b[2] = (uint8_t)clamp(trk[t].spread, 0, 100), b[3] = (uint8_t)clamp(trk[t].detune, 0, 100);
         for (k = 0; k < 4u; k++) b[4u + k] = (uint8_t)clamp(trk[t].p[ENG_JIEKNA][k], 0, 127);
+        dist_pk(b, b + 4, t);                   /* (2.2.1) */
     }
 }
 static uint8_t slot_dp[4][DP_SLOT];            /* (2.1.6) a slot's DEEP ([0] DP_MARK: saved with it; else the tracks'
@@ -769,9 +773,10 @@ static void uk_slot(const uint8_t *q, int isr)
         uint32_t u, k;
         for (u = 0; u < NT; u++) {
             const uint8_t *b = slot_e2[t] + u * 8u;
-            trk[u].e_loop = clamp(b[0], 0, NELOOP - 1), trk[u].e_onset = clamp(b[1], 0, 100);
-            trk[u].spread = clamp(b[2], 0, 100), trk[u].detune = clamp(b[3], 0, 100);
-            for (k = 0; k < 4u; k++) trk[u].p[ENG_JIEKNA][k] = clamp(b[4u + k], 0, 127);
+            trk[u].e_loop = clamp(b[0] & 127u, 0, NELOOP - 1), trk[u].e_onset = clamp(b[1] & 127u, 0, 100);
+            trk[u].spread = clamp(b[2] & 127u, 0, 100), trk[u].detune = clamp(b[3] & 127u, 0, 100);
+            for (k = 0; k < 4u; k++) trk[u].p[ENG_JIEKNA][k] = clamp(b[4u + k] & 127u, 0, 127);
+            trk[u].dist = dist_uk(b, b + 4);    /* (2.2.1) */
         }
     }
     if (t < 4u && slot_dp[t][0] == DP_MARK) {   /* (2.1.6: its DEEP) */
@@ -1060,7 +1065,7 @@ static void project_new(void)                   /* NEW: the four tracks' power-o
                                                  * the mix too, as at power-on: a track left at VOLUME 0, its filter
                                                  * closed, its FX 0 came out of NEW silent) */
         trk[t].cut = T0.cut, trk[t].res = T0.res, trk[t].fx = T0.fx, trk[t].ftype = T0.ftype, trk[t].fpos = T0.fpos;
-        trk[t].warp = trk[t].morph = 0;
+        trk[t].warp = trk[t].morph = trk[t].dist = 0;
         trk[t].hw_x[0] = trk[t].hw_x[1] = trk[t].hw_x[2] = trk[t].hw_x[3] = 0;   /* (1.4: HOWL's LOOP off) */
         fm_builtin(t, T0.p[ENG_FM][0]);
         if (trk[t].eng != T0.eng) {

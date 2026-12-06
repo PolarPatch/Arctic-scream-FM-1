@@ -30,7 +30,9 @@ shared effects. **Six voices** are shared by all four. When the FM-1 is working 
 the quietest note that is already fading out instead of adding one more, so heavy sounds play a little fewer notes
 rather than stutter. If it is still too much, a note is let go and the header says `CPU FULL: NOTE DROPPED`.
 
-Every track starts with **ICE WRAITH**, a Holvut sound that holds its notes: press a low key and let it howl.
+The four tracks start on DEEP's four drones (new in 2.2.1): **SARVVIS, GODDI, LUOVOS and EALLU** on T1 to T4. Press
+**PLAY** and all four sound at once; or press a low key and let it drone. (ICE WRAITH, the howling start of older
+versions, is one turn of PRESETS back from SARVVIS.)
 
 | Control | What it does |
 |---|---|
@@ -72,17 +74,18 @@ Each track's wave glows on HOME as it plays, under a starry sky. The header show
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 |---|---|---|---|
-| VOLUME | CUTOFF | WARP | MORPH |
+| BORGA | CUTOFF | WARP | DIST (DISTANCE) |
 
+- **BORGA (on HOME from 2.2.1):** the same knob as on DRONE (LFO twice): four slow random walks move the filter, the source's shape, its most natural knob and the reverb's distance, so a held sound lives by itself and never repeats. At 0 nothing moves. The track's volume is MIXER 1's LEVEL.
 - **CUTOFF:** the track filter at the end of the track, for every source (its RESONANCE is on MIXER 2).
 - **WARP:** eight layers that come in one after another as you turn it, so the sound grows smoothly from still to wild: the voices drift apart like a choir; the filter breathes open; the source's knobs wander; the source is pushed the way DRONE's storm pushes it; a slow vibrato; more resonance and wider sweeps; the voices pull far apart and wander faster; at the top a tape's flutter and a sagging pitch. Nothing jumps and nothing goes silent.
-- **MORPH:** one knob through all four of the source's knobs at once (on PHYS: STRUCTURE, DAMP and BOW; the stepped ones, such as MODEL, stay as set), on a path of its own for each track and source, always the same, with a slow wandering around it that grows as you turn it up. At 0 the sound is as set.
+- **DISTANCE (new in 2.2.1):** pushes the track back into the room. Its direct sound goes down (to 45 % at the top), more of it goes into SPACE and DELAY, and its filter grows darker, as a sound far off loses its top. The first half of the knob is subtle, the second half moves it far away. At 0 nothing changes. Saved with the project. (After FM1 Dark's Distance.)
+- **MORPH** has moved to the SOURCE page (EDIT), KNOB 3.
 - While WARP or MORPH is up, the track's level is held where it was, so neither makes it suddenly louder or quieter; both sit on top of the knobs (the knobs themselves never move) and are saved with the project.
 
 **A picture for every sound (new in 2.1).** Turn PRESETS and HOME shows the sound's picture for a moment (2.1: the
-picture alone, the name is in the header). From 2.1 each of the 38 factory sounds has a picture of its own: the aurora
-for POLAR NIGHT, a spruce forest in falling snow for SNOW VEIL, a fjord for DEEP FJORD, a wooden chapel and its bell for
-ICE BELL, painted houses under the mountain for SVALBARD CELLO, three standing stones for III, and so on. Your own
+picture alone, the name is in the header). Each of the 28 factory sounds has a picture of its own: the aurora
+for POLAR NIGHT, a fjord for DEEP FJORD, a glacier for GLACIER PAD, painted houses under the mountain for SVALBARD CELLO, three standing stones for III, and so on. Your own
 sounds show their category's. With **PICTURE** on SYSTEM 3 set to `SKY`, the selected
 track's picture stays on HOME as its sky, dimmed under the waves; `OFF` shows none.
 
@@ -140,7 +143,7 @@ level. (After TheGrizard's After Images and its DRIFT; written anew for Arctic S
 |---|---|
 | <img src="docs/manual/screens/holvut.png" alt="Holvut's SOUND page: the loop howling" width="320"> | <img src="docs/manual/screens/source.png" alt="The SOURCE page" width="320"> |
 
-**SOURCE:** KNOB 1 picks the source, KNOB 2 sets LATCH.
+**SOURCE:** KNOB 1 picks the source, KNOB 2 sets LATCH, KNOB 3 is **MORPH** (on HOME before 2.2.1): one knob through all four of the source's knobs at once (on PHYS: STRUCTURE, DAMP and BOW; the stepped ones, such as MODEL, stay as set), on a path of its own for each track and source, always the same, with a slow wandering around it that grows as you turn it up. At 0 the sound is as set.
 
 | Source | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 | What it is |
 |---|---|---|---|---|---|
@@ -149,7 +152,6 @@ level. (After TheGrizard's After Images and its DRIFT; written anew for Arctic S
 | **FM** | PATCH | BRIGHT | DECAY | DETUNE | Six operators, 32 algorithms, its own patch |
 | **SAMPLE** | SLOT | START | LENGTH | REVERSE | Your own WAVs in four slots, played as a loop |
 | **VOICE** | VOWEL | SHIFT | BUZZ | BREATH | A singing formant voice |
-| **WHEEL** | DRAWBARS | PERC | CLICK | DRIVE | A tonewheel organ |
 | **PHYS** | MODEL | STRUCTURE | DAMP | BOW | Bowed and struck strings, bars, plates, membranes |
 | **PHASE** | WAVE | WAVE2 | DCW | DETUNE | Phase distortion |
 | **Biegga** | GUST | HOWL | TONE | SNOW | The wind: noise singing at the note (new in 2.0) |
@@ -343,6 +345,13 @@ North Sami names.
 
 **Press LFO a third time.** *Jiehkki* is North Sami for "glacier". Set how long, turn START on, and the FM-1 plays a
 whole piece by itself, moving as slowly as a glacier, and then dies out.
+
+**Or just press PLAY (new in 2.2.1).** With nothing in the sequencer, PLAY holds one note on each of the four
+tracks: four drones at once, each on its own track, so turn ALGORITHM and shape each one by itself. From power-on (and
+after NEW) they are DEEP's four, SARVVIS, GODDI, LUOVOS and EALLU; sounds you picked yourself are kept and play all the
+same. PLAY lights up while they sound; PLAY again lets them go. Nothing sits under 55 Hz. A project saved by an older
+version, with one sound on all four tracks, gets DEEP's four first. With notes in a pattern, or following a clock or
+Link, PLAY plays the sequencer as ever.
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 |---|---|---|---|
@@ -824,6 +833,11 @@ settings belong to the FM-1, not the project.
   screen, each track in its own aurora colour (green, teal, violet, pink), the mix as a pale line through them. Steep
   parts of a wave burn dimmer, slow parts brighter, as on an old oscilloscope (after Ruido's scope, by Miguel HD). The
   first touch brings the page back.
+  **BÁRRU** (new in 2.2.1; North Sami for a wave; on the knob `BARRU`): the sound as rows of waves in perspective, as
+  far as the horizon. The row at the front is the sound now; a few times a second it freezes and slides back, smaller,
+  dimmer and bluer the further it goes, so the last few seconds lie there as a landscape. With several tracks
+  sounding, the rows take turns, each in its track's colour (after NYMA's ARCTIC SPRING, by Tentacle). The first
+  touch brings the page back.
 - **MIDI LEARN:** set LEARN, turn a knob on the FM-1, then move one on your controller. Up to 32 links.
 - **SEQ MIDI OUT:** sends the sequencer's and the arpeggiator's notes out over USB, and (new in 2.1) JIEHKKI's own
   notes, each track's on its channel, so another synth, a DAW or a MIDI-to-CV box can follow the piece.
@@ -870,7 +884,12 @@ settings belong to the FM-1, not the project.
   (Mac, Windows, Linux) or FM-1 Mirror + Spyglass (Android) with the FM-1 on USB and the screen appears, big and sharp,
   with the track and its sound's source over it. Nothing is sent until an app asks, and it stops 3 seconds after the
   app goes, so a DAW on the same port never sees it. On a busy screen (the aurora, GOVVA, the moving pictures) the app
-  shows fewer frames than the FM-1 draws; everything still ends up exactly as on the FM-1.
+  shows fewer frames than the FM-1 draws; everything still ends up exactly as on the FM-1. New in 2.2.1: the FM-1's own
+  screen no longer flashes while it is mirrored, and the FM-1 waits a moment for the USB rather than dropping rows, so
+  the app lags less. With [FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror) (1.3.23 or newer), **Big Knobs**
+  turns the FM-1's knobs and sets MASTER from the app (until you move the real MASTER), the app's buttons and keys press
+  the FM-1's as a finger would, and **Key Lights** shows its lit and glowing keys and buttons big. Everything the app
+  holds down is let go when it stops asking.
 - **For app makers:** since 1.5.2 Arctic Scream also answers **PANEL OUT**, an open protocol that tells an app which buttons
   and keys are down and how the knobs turn, so it can draw the FM-1 as you play. It is silent until an app asks. See
   [docs/PANEL_OUT.md](docs/PANEL_OUT.md).
@@ -970,13 +989,13 @@ was better, hold **EDIT** and press **OCT−**: the track's sound from before yo
 
 | Category | Sounds |
 |---|---|
-| DRONE | Permafrost, Deep Fjord, Cracking Ice, Arctic Hum, Solar Wind, Under the Ice |
-| DRONE · Holvut | Polar Howl, Wendigo, Frozen Scream, Whiteout, Dead Signal, **Polar Still** (calm, little happens), III, **Ice Wraith** |
-| PAD | Polar Night, Snow Veil, Glacier Pad, Midnight Sun, Lichen, Snowdrift |
-| BELL | Ice Bell, Iceberg Gong, Crystal Harp, Bowed Icicle |
-| VOICE | Aurora Choir, Tundra Voices, Blizzard Breath, Northern Call, Empty Horizon |
-| KEYS | Signal Flare |
-| OTHER | Tundra Strings, Icebreaker, Fog Horn, Svalbard Cello, North Strings |
+| DRONE | Permafrost, Deep Fjord, Cracking Ice, Solar Wind, Under the Ice |
+| DRONE · Holvut | Polar Howl, Wendigo, Frozen Scream, Whiteout, Dead Signal, **Polar Still** (calm, little happens), III, **Ice Wraith**, Mandaloria |
+| DRONE · Luovos boazu | Sarvvis, Goddi, Luovos, **Eallu** (a herd: each key wakes one more) |
+| PAD | Polar Night, Glacier Pad, Midnight Sun |
+| BELL | Iceberg Gong, Bowed Icicle (both ring long) |
+| VOICE | Aurora Choir |
+| OTHER | Svalbard Cello |
 | TEXTURE | Wind over Ice, **Biegga** (a gentle wind), **Riddu** (a gale) |
 
 The eight Holvut sounds hold their notes (LATCH) and start with DRONE on.

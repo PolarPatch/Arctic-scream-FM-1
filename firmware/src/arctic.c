@@ -136,7 +136,29 @@ static void mr_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c);
 #include "announce.c"                           /* (fm1-base's, MPL-2.0: fm1-reader's tools/sync_announce.sh) */
 #define PO_NAME "Arctic Scream " APP_VER        /* (1.5.2) PANEL OUT: the panel, for an app (docs/PANEL_OUT.md) */
 #include "panel_out.c"
+#if !defined ARCTIC_WEB && !defined DINGHY_HOST && !defined FM1_PLATFORM_FILE
+#define MR_PUMP_MS 150u                         /* (2.2.1) the mirror's rows wait for USB room, 150 ms a pass at most,
+                                                 * MIDI in meanwhile (app_idle), rather than dropped and repaired: a busy
+                                                 * screen no longer flashes and lags on FM-1 Live (the FM-1's clock
+                                                 * runs on in its interrupt; a host's would not) */
+#define MR_NOW() fm1_ms
+#define MR_IDLE() app_idle()
+#endif
+#define MR_REMOTE 1                             /* (2.2.1) Big Knobs, the remote panel, Key Lights (mirror.c) */
+static void mr_lights(uint32_t *lb, uint32_t *lk, uint32_t *gb, uint32_t *gk);
 #include "mirror.c"                             /* (2.1.5) SCREEN MIRROR: the screen big in an app (the Big Screen protocol) */
+static uint32_t led_l[4];                       /* (2.2.1) the lights as set: lit buttons, keys; glowing buttons, keys */
+static void led_bit(uint32_t *a, uint32_t id, int on)
+{
+    uint32_t *w = id < 14u ? &a[0] : &a[1], b = 1u << (id < 14u ? id : id - 14u);
+    if (id < 41u) *w = on ? *w | b : *w & ~b;
+}
+static void led_set(uint32_t id, int on) { fm1_led_key(id, on), led_bit(led_l, id, on); }
+static void led_glow(uint32_t id, int on) { fm1_led_glow(id, on), led_bit(led_l + 2, id, on); }
+static void mr_lights(uint32_t *lb, uint32_t *lk, uint32_t *gb, uint32_t *gk)   /* (Key Lights: glowing, not lit) */
+{
+    *lb = led_l[0], *lk = led_l[1], *gb = led_l[2] & ~led_l[0], *gk = led_l[3] & ~led_l[1];
+}
 #ifdef FM1_LIVE_IN
 /* (Arctic Scream VIBE) sound in, on a host that has it (VIBE FM; never on the FM-1): the platform hands over this
  * render's input, n frames, mono, Q15 at the engine's 44.1 kHz (live_take: through whatever the platform does to it
@@ -334,13 +356,24 @@ static volatile int32_t jk_cut[NT];             /* .. a track filter's move, << 
 static int32_t jk_trk(uint32_t t);              /* .. a track's gain, ramped; */
 static void jk_out(int32_t *out, uint32_t n);   /* .. the output's; */
 static void ru_render(int32_t *out, int32_t *rev, uint32_t n);   /* .. RUOHCAT's sounds) */
+/* (2.2.1) HOME's DISTANCE, after FM1 Dark's (cindulasai, GPL-3.0: the idea, written anew): a track pushed back into the
+ * room, one knob. Its dry sound down (to 45 % at the top), more of it into SPACE (+ 64 at the top) and DELAY (+ 32), and
+ * its track filter darker (LP: up to 24 steps down; HP: thinner, half that up), as sound far off loses its top: the sends
+ * and the filter on d squared, so the first half of the knob is subtle. At 0 nothing changes */
+static int32_t dist_sq(uint32_t t) { int32_t d = clamp(trk[t].dist, 0, 127); return d * d; }   /* 0 .. 16129 */
+static int32_t dist_cut(uint32_t t)
+{
+    int32_t c = dist_sq(t) * (24 << 8) / 16129;
+    uint32_t ty = (uint32_t)clamp(trk[t].ftype, 0, NFTYPE - 1);
+    return ty == FT_LP ? -c : ty == FT_HP ? c / 2 : 0;
+}
 static int32_t tf_cs[NT] = {127 << 8, 127 << 8, 127 << 8, 127 << 8}, tf_ic[NT][2];   /* audio: the cutoff now (<< 8),
                                                  * the states */
 static uint8_t tf_on[NT];
 static int32_t tf_tgt(uint32_t t)               /* the track filter's cutoff to glide to (<< 8): CUTOFF, its LFO, DRONE's
                                                  * (drone.c), WARP's (chaos.c), JIEHKKI's (jiehkki.c) */
 {
-    return clamp((lfo_move(t, LD_CUT, clamp(trk[t].cut, 0, 127), 127) << 8) + dr_cut[t] + ch_cut[t] + jk_cut[t] + df_cut_of(t) + (sw_e * 3 >> 4),
+    return clamp((lfo_move(t, LD_CUT, clamp(trk[t].cut, 0, 127), 127) << 8) + dr_cut[t] + ch_cut[t] + jk_cut[t] + df_cut_of(t) + dist_cut(t) + (sw_e * 3 >> 4),
                  0, 127 << 8);                  /* (2.2: SWELL, up to 24 steps open) */
 }
 static int32_t tf_px[NT];                       /* audio: POS's share of the sends taken before the filter, 0 (PRE) ..
@@ -431,9 +464,13 @@ static void mix_tracks(int32_t *out, uint32_t used, uint32_t n)   /* the soundin
             int32_t m = 32767 - clamp(trk[t].spread, 0, 100) * 138;
             g[0] = mulq15(g[0], m), g[1] = mulq15(g[1], m);
         }
-        g[2] = mulq15(lv, pf_held >> PF_ECHO & 1u ? 127 * 258 : fx_send(t, clamp(trk[t].dly, 0, 127)));   /* the sends:
+        if (trk[t].dist > 0) {                  /* (2.2.1: DISTANCE: the dry down, to 45 % at the top) */
+            int32_t m = 32767 - clamp(trk[t].dist, 0, 127) * 142;
+            g[0] = mulq15(g[0], m), g[1] = mulq15(g[1], m);
+        }
+        g[2] = mulq15(lv, pf_held >> PF_ECHO & 1u ? 127 * 258 : fx_send(t, clamp(trk[t].dly + dist_sq(t) * 32 / 16129, 0, 127)));   /* the sends:
                                                  * after LEVEL (ECHO THROW, REV THROW held: full) */
-        g[3] = mulq15(lv, pf_held >> PF_REV & 1u ? 127 * 258 : fx_send(t, lfo_move(t, LD_REV, clamp(trk[t].rev + dr_rev[t] + df_rev[t] + (sw_e >> 9), 0, 127), 127)));   /* (2.2: SWELL, up to + 64) */
+        g[3] = mulq15(lv, pf_held >> PF_REV & 1u ? 127 * 258 : fx_send(t, lfo_move(t, LD_REV, clamp(trk[t].rev + dr_rev[t] + df_rev[t] + dist_sq(t) * 64 / 16129 + (sw_e >> 9), 0, 127), 127)));   /* (2.2: SWELL, up to + 64) */
         g[4] = mulq15(lv, fx_send(t, lfo_move(t, LD_GRAIN, clamp(trk[t].grn, 0, 127), 127)));
         int32_t px0 = tf_px[t], pw = trk[t].fpos ? TF_PX1 : 0;
         int32_t px1 = !(used >> t & 1u) ? pw : px0 < pw ? (px0 + 32 < pw ? px0 + 32 : pw) : (px0 - 32 > pw ? px0 - 32 : pw);
@@ -559,7 +596,7 @@ static uint32_t isqrt32(uint32_t v)             /* floor(sqrt(v)) */
 }
 static int32_t out_gain(void)                   /* MASTER: Q12, the knob's turn^1.5 (fm1_master: its square) */
 {
-    uint32_t k = isqrt32((uint32_t)clamp(fm1_master(), 0, 4092) << 12);   /* (the turn, Q12) */
+    uint32_t k = isqrt32((uint32_t)clamp(mr_master(fm1_master()), 0, 4092) << 12);   /* (the turn, Q12) */
     return (int32_t)(k * isqrt32(k << 12) >> 12);
 }
 static int32_t usb_env;                         /* audio: the USB recording's limiter peak */
@@ -987,7 +1024,8 @@ static int pick_voice(uint32_t t, uint32_t note, uint32_t *v, int more)   /* (2.
 /* GENERATE on two tracks or more (heard ones): each generating track has a share of the voices the others leave
  * (the tracks not generating: their notes and releases, as ever), the first ones the odd ones over; a generated note
  * takes its own release of the note, else (the track under its share) an idle voice, else its track's own quietest
- * voice let go (the oldest note it replaces): never another track's (none: not played); a generated chord, its share's
+ * voice let go (the oldest note it replaces), else (2.2.1, under its share) the quietest release of a track over its
+ * share: never a voice of a track within its share (none: not played); a generated chord, its share's
  * notes at most (the root first). One track generating, the keys, the sequencer, the arp: the voice rule as ever */
 static volatile uint32_t gen_on;                /* (seq.c's: bit t, track t generates) */
 static uint32_t gen_took, gen_short;            /* (tests/probe.c: generated notes that took another track's voice, chord
@@ -1016,6 +1054,15 @@ static int gen_pick(uint32_t t, uint32_t note, uint32_t *v)   /* a generated not
             if (!voice_latched(w) && voice_idle(w)) { *v = w; return 1; }
     for (w = 0; w < NV; w++)                    /* (its own quietest let go: a release, or one just let go) */
         if (!voice_latched(w) && !voice_idle(w) && vc[w].trk == t && voice_level(w) < lv) lv = voice_level(w), best = w;
+    if (best < NV) { *v = best; return 1; }
+    if (trk_voices(t, 0) < gen_share(t))        /* (2.2.1: none of its own, under its share, no voice idle: the quietest
+                                                 * release of a track over its share; the long tails of a drone machine
+                                                 * starved a track of its share before) */
+        for (w = 0; w < NV; w++) {
+            uint32_t u = vc[w].trk;
+            if (!voice_latched(w) && !voice_idle(w) && !vc[w].want_on && u != t && u < NT &&
+                trk_voices(u, 0) > gen_share(u) && voice_level(w) < lv) lv = voice_level(w), best = w;
+        }
     if (best < NV) { *v = best; return 1; }
     return 0;
 }
@@ -1132,7 +1179,9 @@ static void note_on(uint32_t t, uint32_t id, uint32_t note, uint32_t src, int ec
             gen_short += src == SRC_GEN;
             continue;
         }
-        if (src == SRC_GEN && i >= no && !voice_idle(v) && vc[v].trk != t) gen_took++;
+        if (src == SRC_GEN && i >= no && !voice_idle(v) && vc[v].trk != t &&
+            !(vc[v].trk < NT && trk_voices(vc[v].trk, 0) > gen_share(vc[v].trk))) gen_took++;   /* (a release of a track
+                                                 * over its share: its own again, not taken) */
         voice_start(v, t, ns[i]);
         if (mo_seq && src != SRC_KEY && !out_twin(NV, t, ns[i])) ec_put(0x90, t, ns[i] | EC_SEQ);
         lat_note[nlat] = ns[i];
@@ -1445,11 +1494,12 @@ static uint32_t fac_at;                         /* RESTORE confirmed: when it wr
 static uint32_t learn_st;                       /* MIDI LEARN: 0 none; 1 TURN A KNOB; 2 MOVE A CC (learn_to: the knob) */
 static uint8_t learn_to[4];                     /* (the page, the knob, the track, x) */
 static uint32_t scr_dark, scr_woke, t_hand;     /* SCREEN OFF: dark; a touch woke it (this pass); the hands' last touch */
-#define NSCR 8
+#define NSCR 9
 #define SCR_AUR 5u                              /* (SCREEN OFF's GUOVSSAHAS, GOVVA) */
 #define SCR_PIC 6u
 #define SCR_NORD 7u                             /* (2.2: GUOVSAGIS, the second northern lights: nordlys.c) */
-static const uint16_t SCR_S[NSCR] = {0, 60, 300, 900, 1800, 120, 60, 60};   /* SCREEN OFF: NEVER, 1, 5, 15, 30 min (s); (2.0)
+#define SCR_PERS 8u                             /* (2.2: BARRU (North Sami: a wave), GUOVSAGIS's waves as rows to the horizon: nordlys.c) */
+static const uint16_t SCR_S[NSCR] = {0, 60, 300, 900, 1800, 120, 60, 60, 60};   /* SCREEN OFF: NEVER, 1, 5, 15, 30 min (s); (2.0)
                                                  * GUOVSSAHAS: the northern lights after 2 min (ui.c ui_aurora); (2.2)
                                                  * GOVVA: the moving picture after 1 min (ui.c ui_govva) */
 static uint32_t scr_aur;                        /* (2.0) the screen "dark" as GUOVSSAHAS: lit, the aurora on it (2.2: 2,
@@ -1543,15 +1593,17 @@ typedef struct {
 } page_t;
 static const page_t PAGES[NPAGE] = {
     {"SOUND", BTN_EDIT, 1, 1, 1, {"", "", "", ""}},   /* (the source's names) */
-    {"SOURCE", BTN_EDIT, 1, 1, 1, {"SOURCE", "LATCH", "", ""}},
+    {"SOURCE", BTN_EDIT, 1, 1, 1, {"SOURCE", "LATCH", "MORPH", ""}},
     {"ENV", BTN_ENV, 1, 1, 1, {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}},
     {"LFO", BTN_LFO, 1, 1, 1, {"RATE", "DEPTH", "DESTINATION", "SHAPE"}},
     {"SCALE", BTN_SEL, 1, 0, 1, {"ROOT", "SCALE", "SUOKNA", ""}},   /* (2.0: the tuning, scale.c; North Sami
                                                  * Šuokŋa: a tone, its sound) */
     {"CHORD", BTN_SEL, 1, 0, 1, {"CHORD TYPE", "VOICING", "", ""}},
     {"SONG", BTN_GLO, 1, 0, 1, {"SECTION", "PATTERN", "REPEATS", "MODE"}},
-    {"HOME", BTN_HOME, 1, 1, 1, {"VOLUME", "CUTOFF", "WARP", "MORPH"}},   /* (the track's: its LEVEL, its filter,
-                                                 * WARP and MORPH (chaos.c); its sound's name in the header) */
+    {"HOME", BTN_HOME, 1, 1, 1, {"BORGA", "CUTOFF", "WARP", "DIST"}},   /* (the track's: (2.2.1) DRONE's BORGA, its
+                                                 * filter, WARP (chaos.c), DISTANCE; after FM1 Dark's four, Drift, tone,
+                                                 * Grit, Distance: VOLUME is MIXER 1's LEVEL, MORPH on SOURCE; its sound's
+                                                 * name in the header) */
     {"MIXER 1", BTN_HOME, 1, 1, 1, {"LEVEL", "DLY SEND", "REV SEND", "GRAIN SEND"}},
     {"MIXER 2", BTN_HOME, 1, 1, 1, {"PAN", "TYPE", "POS", "RESONANCE"}},   /* (the track filter's TYPE and POS;
                                                  * its RESONANCE, HOME's before 1.3) */
@@ -1651,7 +1703,7 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
     volatile int32_t *const MIX[4] = {&trk[sel].level, &trk[sel].dly, &trk[sel].rev, &trk[sel].grn};
     switch (pg) {
     case PG_SOUND: return &trk[sel].p[sel_eng()][k];
-    case PG_SOURCE: return k == 0u ? &trk[sel].eng : k == 1u ? &trk[sel].latch : 0;
+    case PG_SOURCE: return k == 0u ? &trk[sel].eng : k == 1u ? &trk[sel].latch : k == 2u ? &trk[sel].morph : 0;
     case PG_ENV: return &trk[sel].env[k];
     case PG_ENV2: return k == 0u ? &trk[sel].e_loop : k == 1u ? &trk[sel].e_onset : k == 2u ? &trk[sel].spread :
                          &trk[sel].detune;
@@ -1665,7 +1717,7 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
     case PG_CHORD: return k == 0u ? &trk[sel].ch_type : k == 1u ? &trk[sel].ch_voice : 0;
     case PG_ARP: return k == 0u ? &trk[sel].arp_mode : k == 1u ? &trk[sel].arp_rate : k == 2u ? &trk[sel].arp_oct :
                         &trk[sel].arp_gate;
-    case PG_HOME: return k == 0u ? &trk[sel].level : k == 1u ? &trk[sel].cut : k == 2u ? &trk[sel].warp : &trk[sel].morph;
+    case PG_HOME: return k == 0u ? &trk[sel].dr_borga : k == 1u ? &trk[sel].cut : k == 2u ? &trk[sel].warp : &trk[sel].dist;
     case PG_MIX1: return MIX[k];
     case PG_MIX2: return k == 0u ? &trk[sel].pan : k == 1u ? &trk[sel].ftype : k == 2u ? &trk[sel].fpos : &trk[sel].res;
     case PG_FMALGO: return k == 0u ? &trk[sel].fm_alg : k == 1u ? &trk[sel].fm_fb : k == 2u ? &fm_op :
@@ -1716,13 +1768,13 @@ static const char *knob_name(uint32_t pg, uint32_t k) { return pg == PG_SOUND ? 
 static int32_t knob_max(uint32_t pg, uint32_t k)
 {
     static const int32_t GRID_MAX[4] = {127, 100, 4, SEQ_N}, PATT_MAX[4] = {SEQ_N, 7, 127, SEQ_NMODE - 1};
-    return pg == PG_SOUND ? sel_engine()->max[k] : pg == PG_SOURCE ? (k ? 1 : (int32_t)NENG - 1) :
+    return pg == PG_SOUND ? sel_engine()->max[k] : pg == PG_SOURCE ? (k == 2u ? 127 : k ? 1 : (int32_t)NENG - 1) :
            pg == PG_GRID ? GRID_MAX[k] : pg == PG_PATTERN ? PATT_MAX[k] :
            pg == PG_SOUNDS ? (k == 0u ? SND_N - 1 : k == 1u ? NCAT - 1 : k == 2u ? (int32_t)NENG : 2) :
            pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k == 2u ? NTUNING - 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
            pg == PG_ARP ? (k == 0u ? NARPMODE - 1 : k == 1u ? NARPRATE - 1 : k == 2u ? 4 : 100) :
            pg == PG_LFO ? (k == 0u ? 127 : k == 1u ? 100 : k == 2u ? NLFODEST - 1 : NLFOSHAPE - 1) :
-           pg == PG_DRONE ? (k < 2u ? 100 : k == 2u ? DR_NRISE - 1 : 1) :
+           pg == PG_DRONE ? (k < 2u ? 100 : k == 2u ? DR_NRISE - 1 : 1) : pg == PG_HOME && k == 0u ? 100 :
            pg == PG_JIEHKKI ? (k == 0u ? JK_NLEN - 1 : k == 3u ? JK_ALWAYS : 100) : pg == PG_RUOHCAT ? (k == 1u ? RU_NSMP - 1 : 100) :
            pg == PG_JAHKI ? (k == 0u ? YR_NLEN - 1 : k == 1u ? YR_NS - 1 : k == 2u ? 100 : 1) :
            pg == PG_TIDE ? (k == 0u ? TD_NMODE - 1 : k == 3u ? 1 : 100) : pg == PG_DRIFT ? 100 : pg == PG_NET ? (k == 0u ? NNW - 1 : 1) :
@@ -1757,7 +1809,7 @@ static const char *lfo_dest_name(int32_t d)     /* DESTINATION: its name (a knob
 }
 static const char *const COL_NAME[5] = {"ICE", "AURORA", "VIOLET", "PLASMA", "MONO"};   /* SYSTEM: COLOUR */
 static const char *const SCR_NAME[NSCR] = {"NEVER", "1 MIN", "5 MIN", "15 MIN", "30 MIN", "GUOVSSAHAS",
-                                                 "GOVVA", "GUOVSAGIS"};   /* SCREEN OFF */
+                                                 "GOVVA", "GUOVSAGIS", "BARRU"};   /* SCREEN OFF */
 static const char *const LEARN_NAME[3] = {"OFF", "LEARN", "CLEAR ALL"};   /* SYSTEM 2: MIDI LEARN */
 static char *mch_text(char *s, int32_t v)       /* MIDI CHANNEL: "1-4" .. "13-16", "ALL > SEL", "CH 1 > SEL" .. */
 {
@@ -1822,6 +1874,7 @@ static void knob_text(uint32_t pg, uint32_t k, char *s)   /* knob k's value on p
     case PG_SOURCE:
         if (k == 0u) put_s(s, sel_engine()->name);
         else if (k == 1u) put_s(s, v ? "ON" : "OFF");
+        else if (k == 2u) put_pc(s, v);
         return;
     case PG_ENV:                                /* (as env_coef: ms, Q16) */
         v = clamp(v, 0, 127);
@@ -1853,7 +1906,9 @@ static void knob_text(uint32_t pg, uint32_t k, char *s)   /* knob k's value on p
         else if (k == 1u) put_s(s, ARP_RATE_NAME[clamp(v, 0, NARPRATE - 1)]);
         else put_s(put_u(s, (uint32_t)v), k == 3u ? " %" : "");
         return;
-    case PG_HOME: case PG_MIX1: put_pc(s, v); return;
+    case PG_HOME: if (k == 0u) { put_s(put_u(s, (uint32_t)clamp(v, 0, 100)), " %"); return; }   /* (BORGA) */
+        put_pc(s, v); return;
+    case PG_MIX1: put_pc(s, v); return;
     case PG_MIX2:
         if (k == 1u) { put_s(s, FT_NAME[clamp(v, 0, NFTYPE - 1)]); return; }
         if (k == 2u) { put_s(s, v ? "POST" : "PRE"); return; }
@@ -2050,11 +2105,32 @@ static void brw_find(void)                      /* (2.1.6) after power-on or a s
                 if (j == 4u) brw_at(t, r);
             }
 }
-static void snd_default(void)                   /* the four tracks: SND_DEFAULT (first power-on, NEW), its name shown */
+static const char *const PL_SND[NT] = {"SARVVIS", "GODDI", "LUOVOS", "EALLU"};
+static const uint8_t PL_NOTE[NT] = {57, 64, 69, 52};   /* (A3, E4, A4, E3 on the keys: heard at 55, 82, 220,
+                                                 * 165 Hz; an octave lower, SARVVIS's sub fell to 27 Hz: a rattle) */
+#define PL_ID 220u                              /* the drones' origin (lat_id): PL_ID + t */
+static uint8_t pl_held;                         /* (the four drones PLAY holds) */
+static const uint8_t *snd_named(const char *n)  /* a factory sound by its name, or 0 */
+{
+    uint32_t i, j;
+    for (i = 0; i < SND_NFACT; i++) {
+        for (j = 0; n[j] && n[j] == SND_FNAME[i][j]; j++)
+            ;
+        if (!n[j] && !SND_FNAME[i][j]) return SND_FACTORY[i];
+    }
+    return 0;
+}
+static void snd_default(void)                   /* the four tracks at first power-on and NEW (2.2.1): DEEP's four drones,
+                                                 * SARVVIS, GODDI, LUOVOS, EALLU on T1 .. T4, so PLAY sounds all four at
+                                                 * once (one missing: SND_DEFAULT, ICE WRAITH), each name shown */
 {
     uint32_t t;
     brw_forget();
-    for (t = 0; t < NT; t++) snd_apply(SND_FACTORY[SND_DEFAULT], t), brw_at(t, SND_FACTORY[SND_DEFAULT]);
+    for (t = 0; t < NT; t++) {
+        const uint8_t *r = snd_named(PL_SND[t]);
+        if (!r) r = SND_FACTORY[SND_DEFAULT];
+        snd_apply(r, t), brw_at(t, r);
+    }
 }
 static void slot_do_save(uint32_t s)            /* the state into slot s (used: asked again first) */
 {
@@ -2208,6 +2284,7 @@ static void set_source(int32_t e)               /* the selected track's source: 
                                                  * attack); each source keeps its own settings */
 {
     e = clamp(e, 0, NENG - 1);
+    if (e == ENG_WHEEL) e += e > trk[sel].eng ? 1 : -1;   /* (2.2.1: WHEEL gone: passed over) */
     if (e == trk[sel].eng)
         return;
     trk[sel].eng = e;
@@ -2228,7 +2305,7 @@ static void set_latch(int32_t on)               /* the selected track's LATCH; O
  * pass is a script's (host mode, the browser), not a hand's: as it is */
 static int32_t enc_take(uint32_t e)             /* an encoder's detents (the screen dark: they only wake it) */
 {
-    int32_t d = fm1_enc_take(e);
+    int32_t d = fm1_enc_take(e) + mr_enc(e);   /* (2.2.1: and Big Knobs') */
     if (d) {
         static const uint8_t PO_ID[7] = {4, 5, 0, 1, 2, 3, 6};   /* (1.5.2) PANEL OUT's knob ids, by ENC_ */
         po_knob(PO_ID[e % 7u], d);
@@ -2295,7 +2372,7 @@ static void learn_knob(uint32_t pg, uint32_t k) /* a knob turned while LEARN wai
     if (!learn_st || pg == PG_SYSTEM || pg == PG_SYS2 || pg == PG_SYS3 || pg == PG_SYS4 || PAGES[pg].btn == BTN_SAVE || pg == PG_PERFORM ||
         !knob_param(pg, k))
         return;
-    if (pg == PG_HOME && k == 0u) pg = PG_MIX1; /* (HOME's VOLUME: the track's LEVEL, as MIXER 1's) */
+    if (pg == PG_HOME && k == 0u) pg = PG_DRONE; /* (2.2.1: HOME's BORGA, as DRONE's) */
     learn_to[0] = (uint8_t)pg, learn_to[1] = (uint8_t)k, learn_to[2] = (uint8_t)(PAGES[pg].own ? sel : 0u);
     learn_to[3] = (uint8_t)(pg == PG_SOUND ? sel_eng() : pg == PG_GRID ? (uint32_t)seq[sel].cursor :
                             pg == PG_SONG && (k == 1u || k == 2u) ? (uint32_t)song_sect :
@@ -2547,15 +2624,15 @@ static void fx_send_on(uint32_t pg)
     hd_until = fm1_ms + 1500u;
 }
 /* HOME's KNOB k + 1 turned: what it changed in the header ~1.5 s ("T2 VOL 090", "T2 CUTOFF 824", "T2 CUTOFF 2.4K",
- * "T2 WARP 040", "T2 MORPH 100"; then the track and its sound again): its slabs show the four tracks */
+ * "T2 WARP 040", "T2 DIST 100"; then the track and its sound again): its slabs show the four tracks */
 static void home_say(uint32_t k)
 {
-    static const char *const W[4] = {" VOL ", " CUTOFF ", " WARP ", " MORPH "};
+    static const char *const W[4] = {" BORGA ", " CUTOFF ", " WARP ", " DIST "};
     char *e = put_s(put_u(put_s(hd_msg, "T"), sel + 1u), W[k & 3u]);
     if (k == 1u)
         hz_text(e, trk[sel].cut, trk[sel].ftype);
     else {
-        uint32_t v = (uint32_t)clamp(k == 2u ? trk[sel].warp : k == 3u ? trk[sel].morph : trk[sel].level, 0, 127);
+        uint32_t v = (uint32_t)clamp(k == 2u ? trk[sel].warp : k == 3u ? trk[sel].dist : trk[sel].dr_borga * 127 / 100, 0, 127);
         v = (v * 100u + 63u) / 127u;
         e[0] = (char)('0' + v / 100u), e[1] = (char)('0' + v / 10u % 10u), e[2] = (char)('0' + v % 10u), e[3] = 0;
     }
@@ -2847,6 +2924,52 @@ static void dmo_play(uint32_t base)                 /* main loop, PLAY pressed t
     if (D->say) put_s(put_s(m, "DEMO "), D->name), hd_say(m);
 }
 
+/* (2.2.1, after FM1 Dark's PLAY, which plays at once) PLAY on the tracks as at power-on (one sound four times, none
+ * named: ICE WRAITH, or a project saved by an older version) with nothing to sequence (no song, the patterns empty,
+ * CLOCK INT): DEEP's four drones, one a track, SARVVIS, GODDI, LUOVOS, EALLU on T1 .. T4, each holding a note of its
+ * own (A and E, nothing under 55 Hz): four drones at once, each its own track to turn on its own.
+ * PLAY again lets them go; with the four as PLAY put them, PLAY holds them again. The LED lit while they sound.
+ * (Two first tries, four other sounds and JIEHKKI's piece, then one track's DEMO, were too heavy or too thin) */
+static int pl_sounds(void)                      /* 1: the tracks hold PL_SND (put there now, or as PLAY put them) */
+{
+    uint32_t t, j, e = (uint32_t)trk[0].eng;
+    for (t = 0; t < NT; t++) {                  /* (as PLAY put them: their places in PRESETS) */
+        const uint8_t *r = brw_pos[t] >= 0 ? cat_item((uint32_t)brw_cat[t] % NCAT, (uint32_t)brw_pos[t]) : 0;
+        if (!r || r != snd_named(PL_SND[t]) || trk_nm[t][0]) break;
+    }
+    if (t == NT) return 1;
+    for (t = 0; t < NT; t++) {                  /* (as at power-on: one sound four times) */
+        if (trk_nm[t][0] || (uint32_t)trk[t].eng != e) return 0;
+        for (j = 0; j < 4u; j++)
+            if (trk[t].p[e][j] != trk[0].p[e][j] || trk[t].env[j] != trk[0].env[j]) return 0;
+    }
+    for (t = 0; t < NT; t++) {
+        const uint8_t *r = snd_named(PL_SND[t]);
+        if (!r) return 0;
+        snd_apply(r, t), brw_at(t, r);
+    }
+    return 1;
+}
+static int pl_jk(void)                          /* main loop, PLAY pressed: 1 if it held or let go the four drones */
+{
+    uint32_t t;
+    if (pl_held) {
+        for (t = 0; t < NT; t++) nq_note(NQ_OFF, t, PL_NOTE[t], PL_ID + t);
+        pl_held = 0;
+        hd_say("DRONES LET GO");
+        return 1;
+    }
+    if (playing || song_mode != SM_OFF || jk_go || ck_mode != CK_INT || ck_ext) return 0;
+    for (t = 0; t < NT; t++)                    /* (notes of your own: PLAY as ever; a DEMO's part: as empty) */
+        if (!dmo_left(t, &seq[t].pat[clamp(seq[t].cur, 0, SEQ_NPAT - 1)])) return 0;
+    pl_sounds();                                /* (as at power-on in an older project: the four put there first; sounds
+                                                 * of your own are kept, and each holds its note all the same) */
+    for (t = 0; t < NT; t++) nq_note(NQ_ON, t, PL_NOTE[t], PL_ID + t);
+    pl_held = 1;
+    hd_say("FOUR DRONES T1-T4");
+    return 1;
+}
+
 /* (2.0) ACCIDENT: EDIT held + E4, F4 or G4: two or three of the selected track's settings moved at random, a little,
  * more, or wildly (its source's four knobs, gliding there as PRESETS does; ENV; the LFO's RATE and DEPTH; DRONE's BORGA
  * and STOARBMA), the header saying how many; EDIT + OCT- undoes it. The idea after KRIECHSTROM's HAPPY ACCIDENT (Grigorii
@@ -3075,7 +3198,7 @@ static void mr_redraw(void)                     /* (2.1.5) the mirror: everythin
 #ifdef APP_DRAW_APART
     ui_force_n++;
 #else
-    ui_force = 1;
+    if (!ui_force) ui_force = 2;                /* (2.2.1: 2, the mirror's alone: the panel not cleared, ui.c) */
 #endif
 }
 
@@ -3102,7 +3225,7 @@ static void app_step(void)                      /* one pass of the main loop: on
     td_tick(fm1_ms);                            /* (2.1.4: TIDE) */
     nw_tick();                                  /* (2.1.9: Wi-Fi, Link, Bluetooth) */
     df_tick(fm1_ms);                            /* (2.1.8: DRIFT) */
-    if (fm1_in.notes != prev || fm1_in.buttons) t_touch = t_hand = fm1_ms;   /* (the autosave waits for the hands
+    if ((fm1_in.notes | mr_keys()) != prev || fm1_in.buttons || mr_held()) t_touch = t_hand = fm1_ms;   /* (the autosave waits for the hands
                                              * to rest; SCREEN OFF counts from their last touch) */
 
     if ((d = enc_take(ENC_ALGORITHM)) != 0) {   /* ALGORITHM: the track */
@@ -3132,14 +3255,18 @@ static void app_step(void)                      /* one pass of the main loop: on
     }
 
     b = fm1_input_edges(&rel);                  /* buttons pressed / released since the last call (bit = button id) */
+    {
+        uint32_t r2, b2 = mr_edges(&r2);        /* (2.2.1: the remote panel's, as a finger's) */
+        b |= b2, rel |= r2;
+    }
     if (b | rel) t_touch = t_hand = fm1_ms;
     if (scr_dark && b) scr_woke = 1, b = 0;     /* (the screen dark: a press only wakes it; let go as ever) */
     if (gd_take(b)) b = 0;                      /* (2.2: the guide: a press turns its page) */
-    if ((b & OCT_BOTH) && (fm1_in.buttons & OCT_BOTH) == OCT_BOTH) {   /* OCT- and OCT+ held together: PEAK to 0 */
+    if ((b & OCT_BOTH) && ((fm1_in.buttons | mr_held()) & OCT_BOTH) == OCT_BOTH) {   /* OCT- and OCT+ held together: PEAK to 0 */
         if ((b & OCT_BOTH) != OCT_BOTH) set.oct = oct_before;           /* (the first one's octave step undone) */
         cpu_reset++;
         hd_say("CPU PEAK RESET");         /* (CPU NOW, PEAK: SYSTEM 2) */
-    } else if ((b & (1u << BTN_OCT_DOWN)) && (fm1_in.buttons >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2)
+    } else if ((b & (1u << BTN_OCT_DOWN)) && ((fm1_in.buttons | mr_held()) >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2)
                                              * REC held + OCT-: the selected track's MOTION lanes cleared (REC as
                                              * it was, no pattern cleared) */
         if (rec_hold) rec_hold = 0, rec = rec_was, rec_on = rec;
@@ -3202,6 +3329,7 @@ static void app_step(void)                      /* one pass of the main loop: on
     ck_slot = (uint32_t)slot_cur & 3u;          /* (a MIDI clock's START plays the slot in use) */
     if (ck_trans != ck_seen) ck_seen = ck_trans, playing = seq_on;   /* (its START / STOP: PLAY follows) */
     if (song_end) song_end = 0, playing = 0;   /* (a SONG played out: stopped) */
+    if (b & (1u << BTN_PLAY) && pl_jk()) b &= ~(1u << BTN_PLAY);   /* (2.2.1) as at power-on: four drones */
     if (b & (1u << BTN_PLAY)) {                 /* PLAY/STOP: all four tracks' sequences (a song: song.c) */
         playing ^= 1u;
         if (playing) dmo_play(base);                /* (2.1.6: an empty track with a DEMO sound: its part) */
@@ -3261,7 +3389,7 @@ static void app_step(void)                      /* one pass of the main loop: on
         b_used |= 1u << BTN_FX;
     }
 
-    keys = tch_keys(fm1_in.notes, fm1_ms);      /* bit k: key k (0 = F3 .. 26 = G5); (2.1.4: TOUCH) a key down once
+    keys = tch_keys(fm1_in.notes, fm1_ms) | mr_keys();      /* bit k: key k (0 = F3 .. 26 = G5); (2.1.4: TOUCH) a key down once
                                                  * its velocity is read */
     down = keys & ~prev;
     up = prev & ~keys;
@@ -3400,7 +3528,7 @@ static void app_step(void)                      /* one pass of the main loop: on
             if ((b_down >> BTN_SEL & 1u) && PAGES[page].btn == BTN_SEQ) lock_turn(k, d);
             else knob_turn(page, k, d), learn_knob(page, k), help_knob(page, k);   /* (LEARN: this one's parameter;
                                              * 2.2, HELP: its line) */
-            if ((fm1_in.buttons >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2) REC held: MOTION, this knob's
+            if (((fm1_in.buttons | mr_held()) >> BTN_REC & 1u) && page != PG_SONG && !song_rec) {   /* (2.2) REC held: MOTION, this knob's
                                              * move (REC's own press undone, no pattern cleared) */
                 if (!mo_rec && rec_hold) rec_hold = 0, rec = rec_was, rec_on = rec;
                 mo_knob(page, k);
@@ -3478,16 +3606,16 @@ static void app_step(void)                      /* one pass of the main loop: on
             ;
         for (bk = 0; bk < 8u && BK[bk] != k; bk++)
             ;
-        fm1_led_key(KEY_LED(k), lit >> k & 1u);
-        fm1_led_glow(KEY_LED(k), ((wk < 8u || bk < 8u) && (b_down >> BTN_FX & 1u)) || (glo_held && wk == 8u));   /* (2.1.4:
+        led_set(KEY_LED(k), lit >> k & 1u);
+        led_glow(KEY_LED(k), ((wk < 8u || bk < 8u) && (b_down >> BTN_FX & 1u)) || (glo_held && wk == 8u));   /* (2.1.4:
                                              * GLO held, the ONE-SHOTS' keys glow) */
     }
-    fm1_led_key(BTN_OCT_DOWN, set.oct < 0);
-    fm1_led_key(BTN_OCT_UP, set.oct > 0);
+    led_set(BTN_OCT_DOWN, set.oct < 0);
+    led_set(BTN_OCT_UP, set.oct > 0);
     for (k = 0; k < 14u; k++)                   /* the button whose page is open */
-        if (BTN_PAGES >> k & 1u) fm1_led_key(k, PAGES[page].btn == k);
-    fm1_led_key(BTN_PLAY, playing);
-    fm1_led_key(BTN_REC, rec || song_rec);
+        if (BTN_PAGES >> k & 1u) led_set(k, PAGES[page].btn == k);
+    led_set(BTN_PLAY, playing || pl_held);
+    led_set(BTN_REC, rec || song_rec);
 
     jk_tick(fm1_ms, t_touch - t_hand < 0x80000000u ? t_touch : t_hand);   /* (2.0) JIEHKKI, RUOHCAT */
     pgl_tick(fm1_ms);                           /* (2.0) PRESETS' glide */
@@ -3503,7 +3631,7 @@ static void app_step(void)                      /* one pass of the main loop: on
         lcd_light(1);
     } else if (!scr_dark && set.scr && fm1_ms - t_hand >= SCR_S[set.scr % NSCR] * 1000u) {
         scr_dark = 1;
-        if (set.scr == SCR_NORD) scr_aur = 3;   /* (2.2: NORDLYS, ui.c's ui_nordlys) */
+        if (set.scr == SCR_NORD || set.scr == SCR_PERS) scr_aur = 3;   /* (2.2: NORDLYS, ui.c's ui_nordlys) */
         else if (set.scr == SCR_PIC || set.scr == SCR_AUR) scr_aur = 2;   /* (2.1.6: GUOVSSAHAS the northern lights' card,
                                                  * tundra_aurora, moving, always: ui.c's ui_govva; JAHKI's seasons on
                                                  * GOVVA only) */
@@ -3527,10 +3655,10 @@ static void app_step(void)                      /* one pass of the main loop: on
     speak();                                    /* (1.5) the screen reader: what changed, said */
     ann_tick(fm1_ms);
     if (po_on()) {                              /* (1.5.2) PANEL OUT: the panel as it is now, MASTER 0 .. 127 */
-        uint32_t m = (uint32_t)fm1_master() << 8, r = 0, q;
+        uint32_t m = (uint32_t)mr_master(fm1_master()) << 8, r = 0, q;
         for (q = 1u << 20; q; q >>= 2)          /* (MASTER is squared, Q12: its square root, 0 .. 1023) */
             if (m >= r + q) m -= r + q, r = (r >> 1) + q; else r >>= 1;
-        po_tick(fm1_ms, fm1_in.buttons, fm1_in.notes, set.oct, (uint32_t)(KEY0 + 12 * set.oct), (int32_t)(r >> 3));
+        po_tick(fm1_ms, fm1_in.buttons | mr_held(), fm1_in.notes | mr_keys(), set.oct, (uint32_t)(KEY0 + 12 * set.oct), (int32_t)(r >> 3));
     }
     {                                           /* (1.5) a screen reader's SysEx (F0 7D 53 52), (1.5.2) PANEL OUT's
                                              * (F0 7D 50 4F), before the editor's */
@@ -3555,7 +3683,8 @@ static void app_step(void)                      /* one pass of the main loop: on
                                              * the sequencer plays), the slots' checks */
 
     {                                           /* (a save waits for silence: since when) */
-        uint32_t w = !playing && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);
+        uint32_t w = !playing && !pl_held && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);   /* (2.2.1: the drones
+                                                 * PLAY holds, as the sequencer) */
         if (w && !sv_wait) sv_said = fm1_ms;
         sv_wait = w;
     }
@@ -3575,7 +3704,7 @@ static void app_step(void)                      /* one pass of the main loop: on
         sv_sound((uint32_t)sv_pend, sv_pend_slot, sv_pend_cat, sv_pend_trk);
         sv_pend = -1;
     }
-    mo_tick(fm1_in.buttons >> BTN_REC & 1u);            /* (2.2) MOTION: a move taken, the lanes played */
+    mo_tick((fm1_in.buttons | mr_held()) >> BTN_REC & 1u);            /* (2.2) MOTION: a move taken, the lanes played */
     /* the autosave: the sequencer standing, the hands at rest 2.5 s, at most every 20 s, if anything changed, no voice
      * sounding (a release, a latched note: it waits, the header says so); a failed one: again in 3 s, the header
      * says so */

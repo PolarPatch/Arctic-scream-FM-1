@@ -280,6 +280,14 @@ static int mr_wire_send(const uint8_t *p, uint32_t n)
         printf("%6u ms  mirror name: %.*s\n", fm1_ms, (int)(n - 6u), (const char *)p + 5);
         return 0;
     }
+    if (p[4] == 5u) {                           /* (2.2.1) Key Lights: 18 bytes, 7-bit; printed when they change */
+        static uint32_t last = 0xFFFFFFFFu;
+        uint32_t lk = p[5] | (uint32_t)p[6] << 7 | (uint32_t)p[7] << 14 | (uint32_t)p[8] << 21, lb = p[9] | (uint32_t)p[10] << 7;
+        if (n != 18u) { mr_bad++; return 0; }
+        for (i = 5; i < 17u; i++) if (p[i] & 0x80u) mr_bad++;
+        if ((lk ^ lb << 27) != last) last = lk ^ lb << 27, printf("%6u ms  mirror lights: keys %07x buttons %04x\n", fm1_ms, lk, lb);
+        return 0;
+    }
     if (p[4] != 1u || n < 14u || (n - 10u) % 4u) {
         mr_bad++;
         return 0;

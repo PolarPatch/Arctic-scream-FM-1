@@ -122,10 +122,10 @@ check("CELL SUB: the anchor an octave under (C2; C3 its octave, weaker)", band(a
       band(a, 8, 10.5, FC3) < 0.5 * band(a, 8, 10.5, FC3 / 2),
       (round(band(a, 8, 10.5, FC3 / 2), 3), round(band(a, 8, 10.5, FC3), 3)))
 
-# EALLU (the factory's, PRESETS + 5 from ICE WRAITH), LATCH on: C3 tapped (the anchor, latched), E3 tapped (woken),
+# EALLU (the factory's, PRESETS + 4 from SARVVIS, T1's first sound since 2.2.1), LATCH on: C3 tapped (the anchor, latched), E3 tapped (woken),
 # E3 tapped again (it goes), C3 tapped again (all of it goes)
 tap = lambda t, k: [(t, f"keys {1 << k}"), (t + 200, "keys 0")]
-ev = [(6000, "enc 6 5")] + tap(7000, C3) + tap(10000, E3) + tap(14000, E3) + tap(20000, C3) + P(6500, 12000)
+ev = [(6000, "enc 6 4")] + tap(7000, C3) + tap(10000, E3) + tap(14000, E3) + tap(20000, C3) + P(6500, 12000)
 out, a, jk, vo = run("eallu", ev, 27000, plain=False)
 check("EALLU: its name; CELL (128)", "EALLU" in out and jk[6500]["lb0"] == "128", jk[6500].get("lb0"))
 check("EALLU: C3 and E3 tapped, both sound on (one voice), E3 heard", sounding(vo[12000]) == 1 and

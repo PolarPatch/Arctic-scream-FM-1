@@ -64,5 +64,29 @@ check("02: the name alone, no screen", len(names) >= 6 and not got, (names[:2], 
 names, got, _ = run("gone", [(3000, AGAIN), (4000, HELLO), (5000, HELLO)], 12000)
 check("3 s after the last hello: silent", bool(got) and got[2] < 5000 + 3000 + 50, got)
 
+# (2.2.1) Big Knobs, the remote panel, Key Lights: the app's turns and presses as the hands', the lights back
+def shot(name, ev, end):
+    p = OUT / f"{name}.txt"
+    p.write_text("".join(f"{t} {s}\n" for t, s in sorted(ev, key=lambda e: e[0])) + f"{end} end\n")
+    out = subprocess.run([BIN, str(OUT / name), str(p)], capture_output=True, text=True, check=True).stdout
+    shots = re.findall(r"screen -> (\S+)", out)
+    return out, (Path(shots[-1]).read_bytes() if shots else b"")
+
+HL = [(t, HELLO) for t in range(3000, 12001, 1000)]
+o1, a = shot("hand", HL + [(5000, "btn 8"), (7000, "enc 2 5"), (9000, "enc 6 1")], 12500)
+o2, b = shot("remote", HL + [(5000, "sysex 7D 46 53 07 08 01"), (5100, "sysex 7D 46 53 07 08 00"),
+                             (7000, "sysex 7D 46 53 04 02 05"), (9000, "sysex 7D 46 53 04 06 01")], 12500)
+check("the remote's HOME, KNOB 1 and PRESETS do what the hands' do", bool(a) and a == b)
+o3, c = shot("remote-off", [(5000, "sysex 7D 46 53 07 08 01"), (5100, "sysex 7D 46 53 07 08 00"),
+                            (7000, "sysex 7D 46 53 04 02 05")], 12500)
+o4, d = shot("idle", [], 12500)
+check("nothing done for the remote without a hello", bool(c) and c == d)
+o5, _ = shot("lights", HL + [(6000, "sysex 7D 46 53 07 1A 01"), (8000, "sysex 7D 46 53 07 1A 00")], 12500)
+o6, _ = shot("lights-hand", HL + [(6000, "keys 0x1000"), (8000, "keys 0")], 12500)
+LR = r"^\s*\d+ ms  mirror lights: keys (\w+) buttons (\w+)$"
+lit, lit_h = re.findall(LR, o5, re.M), re.findall(LR, o6, re.M)
+check("Key Lights: sent, the remote's key lit as the hand's", len(lit) >= 2 and lit == lit_h and
+      any(int(k, 16) >> 12 & 1 for k, _ in lit), (lit[:4], lit_h[:4]))
+
 print("mirror: all ok" if not fails else f"mirror: {fails} FAILED")
 sys.exit(1 if fails else 0)

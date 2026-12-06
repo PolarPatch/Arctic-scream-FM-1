@@ -106,8 +106,8 @@ check("DRIVE full on a big chord, TONE closed: the limiter holds it (no clipping
 # DRIVE's levels: at one AMOUNT the four TYPEs within ~1.5 dB of each other; SOFT the gentlest (its highs the least)
 lv = []
 for ty in range(4):
-    d, _, _ = run(f"dl_{ty}", [(500, "btn 6"), (550, "btn 8"), (600, "enc 2 127"), (650, "enc 3 127")] + FX(6) +
-                  [(1200, "enc 2 80"), (1300, f"enc 3 {ty}")])   # (Arctic Scream: VOLUME up, CUTOFF open first: its
+    d, _, _ = run(f"dl_{ty}", [(500, "btn 6"), (550, "btn 8"), (600, "enc 3 127"), (620, "btn 8"), (650, "enc 2 127")] + FX(6) +
+                  [(1200, "enc 2 80"), (1300, f"enc 3 {ty}")])   # (Arctic Scream: CUTOFF open, MIXER 1's LEVEL up first (2.2.1: HOME's KNOB 1 is BORGA): its
                                                 # tracks start darker and quieter, under the levels DRIVE's table is for)
     lv.append(measure(d)[:2])
 rs = [r for r, _ in lv]

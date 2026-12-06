@@ -249,7 +249,7 @@ export class MidiTransport {                                 // Web MIDI (needs 
   }
   close() { this.input.onmidimessage = null; }
 }
-// the FM-1's ports: an output and an input that answer INFO as Arctic Scream. Its USB name is "Arctic Scream" (before its
+// the FM-1's ports: an output and an input that answer INFO as Arctic Scream. Its USB name is "Arctic Scream FM-1" (2.2.1; before: "Arctic Scream"; before its
 // rename: "Felucca", the platform's): ports named so, or FM-1, are tried first. An answer is an INFO reply, never our own INFO back (a loop port, as Bitwig's
 // "to Rack" ports, sends every frame back unchanged: step 26b's page took that for the FM-1)
 export async function findFM1(access, log = null) {

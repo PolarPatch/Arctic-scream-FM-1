@@ -177,10 +177,11 @@ for clock, play in ((0, 0), (0, 1), (1, 0), (1, 1)):
 # four tracks generating STORM: T1 BOWED BELL (PHYS), T2 GREGORIAN (choir, chord mode on), T3 WRAITH (PHASE), T4 CATHEDRAL
 # CHOIR (choir, chord mode on); chord mode then all off, or all on (SEL held, let go, on the tracks to switch)
 OLD = sys.argv[2] if len(sys.argv) > 2 else None
-# (Arctic Scream's, PRESETS turned from its start: T1 BOWED ICICLE (PHYS), T2 RIDDU (Biegga), T3 SIGNAL FLARE
-# (VA), T4 AURORA CHOIR (VOICE); all four loaded with chord mode off: on, SEL held on each in turn)
-LOAD = [(300, "enc 6 25"), (400, "enc 1 1"), (500, "enc 6 29"), (600, "enc 1 1"), (700, "enc 6 26"), (800, "enc 1 1"),
-        (900, "enc 6 30"), (1000, "enc 1 -3")]   # (2.1.6: one more DRONE, MANDALORIA: each one further)
+# (Arctic Scream's, PRESETS turned from its start: T1 BOWED ICICLE (PHYS), T2 RIDDU (Biegga), T3 AURORA CHOIR
+# (VOICE), T4 ICEBERG GONG (PHYS; 2.2.1: SIGNAL FLARE gone: every sound left rings long, so a track's share is found in
+# the releases of a track over its own); all four loaded with chord mode off: on, SEL held on each in turn)
+LOAD = [(300, "enc 6 10"), (400, "enc 1 1"), (500, "enc 6 13"), (600, "enc 1 1"), (700, "enc 6 14"), (800, "enc 1 1"),
+        (900, "enc 6 9"), (1000, "enc 1 -3")]   # (2.2.1: 15 sounds fewer)
 
 
 def chords(on):                                 # (SEL held 650 ms, past HOLD_MS, on T1 .. T4)
